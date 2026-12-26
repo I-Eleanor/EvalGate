@@ -1,4 +1,58 @@
-# 架构边界｜立项约束
+# 架构与技术基线
 
-React + TypeScript 展示任务和版本差异。Java Spring Boot 负责业务接口、任务状态和发布建议，MyBatis-Plus 访问 MySQL。Python FastAPI 和 pytest 负责适配应用、运行评测及返回证据。RabbitMQ 传递异步任务，Redis 用于必要的共享限流或缓存。Docker Compose 用于本地联调，GitHub Actions 用于持续集成。
-会话 01 需要明确服务边界、依赖版本、进程启动顺序、失败路径及最小接口。这里是选型意向，尚无运行服务。
+配合[总览](01-SUMMARY.md)阅读。首版覆盖会话 01–07 的最终能力，以下目录和依赖按阶段落地。
+
+## 仓库与进程
+
+```text
+server/       Maven 单模块，按业务包划分，含迁移与测试
+engine/       Python 单包，api、worker 两个入口，adapters、checks、contracts 共享
+web/          React 单页应用，按 projects、suites、tasks、reports 组织
+contracts/    HTTP OpenAPI、消息 JSON Schema、跨语言正反例
+deploy/       Compose 与示例环境变量，密钥不入库
+docs/         设计、决策、验收、交接与学习档案
+.github/workflows/   CI
+```
+
+| 组件 | 职责与权限 |
+|---|---|
+| Web | 项目/版本、用例集、任务、对比报告四个区域。只访问 Java 的公开 API。不接触数据库、MQ、模型密钥或 Worker 凭证。 |
+| Java catalog | 管项目、不可变应用版本和用例集版本。通过模块接口提供快照。 |
+| Java evaluation | 拆分执行单元、认领租约、管理尝试和结果。持有任务状态更新权。 |
+| Java dispatch | 同事务登记待投递事件，后台发布与核对超时。调用 evaluation 的状态转移接口，不跨包直接改表。 |
+| Java reporting | 读有效结果、计算差异和门禁。保留门禁规则版本。Java 是平台 MySQL 唯一读写服务。 |
+| FastAPI | 单独进程，提供 Python 运行健康检查及必要内部诊断。无前端业务入口，不消费队列，不代表 Worker 健康。 |
+| Worker | 消费 RabbitMQ，向 Java 认领并续租，在隔离应用上执行场景，产生脱敏证据并回调。每实例独享一个 SQLite 持久卷，只存待回传结果。稳定实例名绑定卷，缩容前排空。 |
+| Python 评测库 | 受控适配器调用测试应用 API，必要时用只读账号核对隔离测试库。断言是可复用函数，pytest 运行固定样本与回归测试，Worker 直接调用函数，不并发启动 pytest.main。 |
+
+Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适配器。事务边界放在应用服务。跨包只调用公开接口，避免为每个模块建立独立服务或复制模型。
+
+## 通用性边界
+
+- 平台核心只识别适配器标识、版本快照、场景输入、规则、结果、证据与用量。工单字段、景点 ID、第三方认证和调用顺序留在对应适配器和场景夹具内。核心表、队列协议、UI 和门禁不得按项目名称分支。
+- 接入第三个应用只需登记受控适配器、目标引用、场景与规则。适配器负责能力声明、夹具隔离、调用、观察、断言及清理，输出统一证据。缺少核验能力时明确标为证据不足。禁止加载任意用户代码。
+- 被测应用独立部署。EvalGate 不导入其业务包、不共享生产数据库、不复制原 RAG、Agent 或评测脚本。已有结果按版本化数据导入或通过受控接口读取。可比性由样本和指标口径决定。
+- 后续验收需用无工单和景点字段的固定测试替身走通相同协议，确认无需修改核心模块、表或页面。
+
+## 版本基线
+
+01 依赖按构建文件与锁文件管理。后续依赖仅为选型，尚未完成整套联调。工具链补丁、传递依赖与镜像摘要在对应阶段实测后锁定。Java 用 Maven Wrapper 和 Boot BOM，Python 用 pyproject.toml 与 uv.lock，Web 用 npm 和 package-lock.json。只引入当前阶段用得到的依赖。
+
+| 层 | 选型 | 引入时机 |
+|---|---|---|
+| Java | JDK 21、Maven Wrapper 3.9.16、Spring Boot 4.2.0、Spring MVC、Actuator、JUnit | 01 仅 Web 与健康检查、测试 |
+| 数据 | MySQL 8.4 LTS、MyBatis-Plus 3.5.19 对应的 boot4 starter、Flyway MySQL、Testcontainers | 02，显式 SQL 处理认领和并发更新，真实 MySQL 验证事务 |
+| Python | Python 3.12、FastAPI 0.168.5、Uvicorn 0.58.0、Pydantic 2.14.4、HTTPX 0.29.0、pytest 9.2.0 | 01 健康检查，03 适配器、异步测试 |
+| 异步 | RabbitMQ 4.x、Spring AMQP、aio-pika 10.2.7、aiosqlite 0.22.1、Redis 8.x、redis-py 8.2.1 | 04。无共享配额时不依赖 Redis |
+| Web | Node 24、npm 11、React/React DOM 19.3.1、TypeScript 7.1.2、Vite 8.4.6、Vitest 5.1.2 | 01 空页面与类型检查 |
+| Web 业务 | React Router 7、Ant Design 6、TanStack Query 5、原生 fetch | 05。服务端状态交给 Query，筛选条件放 URL，不另引全局状态库 |
+
+选型依据见 [Spring Boot 系统要求](https://docs.spring.io/spring-boot/system-requirements.html)、[MyBatis-Plus 安装说明](https://baomidou.com/en/getting-started/install/) 和 [Vite 开发指南](https://vite.dev/guide/)。兼容性结论以锁文件和三端测试为准。
+
+## 启动、交付与访问边界
+
+- 01 各端独立启动。Java 8080 暴露 `GET /actuator/health`，Python 8000 暴露 `GET /health`，Vite 5173 提供空页面。健康检查只判断本进程，无 MySQL、队列或模型要求。Compose 先校验基础服务定义，业务依赖按阶段加入。
+- 完整联调先启动 MySQL、RabbitMQ 和按需 Redis，等待就绪，Java 执行 Flyway 并启动调度，再启动 Python API、Worker 和前端。Worker 以独立心跳、消费者数和积压监控。命名实例 worker-1、worker-2 等使用不同卷，不共享 SQLite 文件。
+- 会话 05 再配置本地 Vite 代理 /api 至 Java。完整部署用同源反向代理托管静态页和 /api，禁止代理 /internal。首版只供本机或隔离测试网使用，默认绑定回环地址，禁止公网开放。内部回调需服务凭证，跨主机使用 TLS。适配器目标从受控配置按引用解析，禁止提交任意 URL、脚本、仓库或明文凭证。
+- CI 按三端分开执行。Java 验证 Wrapper 构建和健康测试；Python 冻结安装后跑 pytest；前端 npm ci、类型检查、测试与构建。另跑 Compose 配置校验。后续增设 MySQL 集成测试、协议样本校验及 MQ 故障实验。默认使用固定样本，不访问付费模型。
+- 只在有共享配额时启用 Redis。延后 Spring Cloud、Kubernetes、独立指标服务、语义裁判与实时推送，分别由独立部署需求、运维压力、标注和实时性要求驱动。

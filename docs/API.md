@@ -1,4 +1,67 @@
-# 接口边界｜待会话 01 设计
+# 通信协议 v1｜设计稿
 
-面向前端的项目管理、任务提交和结果查询由 Java 提供。执行端接收任务标识、场景、版本与关联标识，返回执行状态、业务断言、耗时与脱敏证据。必须区分业务失败与执行异常。
-会话 01 设计请求、响应、错误码、重复提交语义和消息版本，运行接口仅限健康检查。其余接口均未实现。
+01 运行范围仅含 Java `GET /actuator/health` 和 FastAPI `GET /health`，健康契约为 HTTP 200 和 `{"status":"UP"}`。下述业务协议以后续阶段实现与契约测试为准。
+
+## 浏览器 → Java
+
+同源 `/api/v1`，UTF-8 JSON，字段统一 camelCase，时间为 UTC ISO 8601，耗时毫秒，ID 和金额按字符串传输。前端从 OpenAPI 生成类型，fetch 统一处理错误。列表返回 items 和 nextCursor，默认 20 条，上限 100 条。服务端返回 X-Trace-Id，任务创建后保留任务 traceId 供后续追踪。
+
+| 路径（省略前缀） | 方法 | 用途 |
+|---|---|---|
+| /projects | GET、POST | 列表和创建，提交 code、name、adapterKey |
+| /projects/{id}/versions | GET、POST | 应用版本。提交 label、targetRef、configSnapshot |
+| /projects/{id}/suites | GET、POST | 固定场景集，提交 suiteKey、revision、rulesVersion、cases |
+| /projects/{id}/tasks | GET、POST | 历史与新建任务，POST 必带 Idempotency-Key |
+| /tasks/{id} | GET | 状态、计划数、完成数、分类计数、traceId 和 verdict |
+| /tasks/{id}/executions | GET | 按 role、state、caseKey 分页过滤 |
+| /executions/{id}/attempts | GET | 历次尝试、断言、预期、实际、脱敏证据和耗时 |
+| /tasks/{id}/report | GET | 版本差异、门禁理由、缺失项、指标与复现配置 |
+
+**新建示例**。POST /api/v1/projects/10/tasks，Idempotency-Key 由浏览器在一次提交时生成，超时重试沿用，用户主动再跑时生成新键。
+
+```json
+{"baselineId":"31","candidateId":"32","suiteVersionId":"71","repetitions":3}
+```
+
+首次成功返回 202 和 Location，以下为含 100 个场景的示例。相同键相同请求返回 200 和原任务当前摘要，内容不同返回 409。前端保存待确认的提交键及请求摘要，避免刷新或网络重试产生新任务。
+
+```json
+{"taskId":"900","status":"QUEUED","total":600,"completed":0,"verdict":null,"traceId":"0123456789abcdef0123456789abcdef"}
+```
+
+运行页只轮询摘要，前台每 2 秒一次，避免重叠请求。页面隐藏暂停，恢复时立即刷新。失败时退避至最多 15 秒，保留最后读数并提示数据可能过期。任务结束停止轮询，按需加载报告和失败详情。首版没有双向实时交互，不维护 WebSocket 或 SSE 连接。
+
+## Java → RabbitMQ → Worker
+
+持久化直连交换机 evalgate.v1，路由 execution.run，持久化队列 evalgate.execution.v1，异常隔离至 evalgate.execution.dlq.v1。启用消息持久化、mandatory、发布确认和手动消费确认。以下为结构示例。
+
+```json
+{"schemaVersion":1,"messageId":"801","taskId":"900","executionId":"901","generation":1,"role":"BASELINE","caseKey":"sample-001","repeatNo":1,"appVersionId":"31","suiteVersionId":"71","traceId":"0123456789abcdef0123456789abcdef"}
+```
+
+消息只带定位信息。Worker 认领后从 Java 获取权威执行快照，不从队列取凭证。允许 v1 增加可选字段，缺必填项、未知主版本或非法类型进死信并告警。破坏性改动升级路由、Schema 和契约样本。Java 与 Python 共用 JSON 正反例，验证未知字段、重复和过期行为。
+
+## Worker → Java
+
+仅内部网络 `/internal/v1`，使用独立服务凭证，凭证由环境注入。Java 绑定 Worker 身份与尝试，核对执行权。所有请求透传 X-Trace-Id。
+
+| 方法与路径 | 语义 |
+|---|---|
+| POST /executions/{id}/claims | 传 messageId、generation、workerId、claimId。返回 attemptId、leaseUntil、deadlineAt、隔离标识、版本与场景快照、可重放策略。已终结或旧代次返回 SKIP，活跃冲突返回 BUSY，不执行 |
+| POST /attempts/{id}/heartbeat | 仅当前持有者可续租，不能越过本次尝试或整批截止时间 |
+| PUT /attempts/{id}/result | attemptId 是回传幂等键，回传相同内容时不改变时间戳、用量或结果。首次提交 201，相同内容 200 |
+| GET /attempts/{id} | 恢复时核对有效性、提交状态和已接收摘要，避免盲目重放 |
+
+```json
+{"executionId":"901","outcome":"BUSINESS_FAIL","assertions":[{"rule":"expected_count","expected":1,"actual":2,"passed":false}],"evidence":{"observedCount":2},"durationMs":1350,"usage":null}
+```
+
+示例表示业务事实不符合预期，HTTP 层仍可正常接收。执行异常回传 EXECUTION_ERROR、errorCode 和脱敏说明，Java 依据场景重放策略决定是否重试。以上数值为示例。
+
+## 错误语义
+
+```json
+{"code":"IDEMPOTENCY_CONFLICT","message":"同一提交键对应不同请求","traceId":"0123456789abcdef0123456789abcdef","retryable":false}
+```
+
+400 INVALID_REQUEST，401/403 身份或权限失败，404 NOT_FOUND，409 IDEMPOTENCY_CONFLICT、STALE_ATTEMPT、RESULT_CONFLICT 或 REPORT_NOT_READY，422 INVALID_VERSION_PAIR，429 RATE_LIMITED，503 TEMPORARILY_UNAVAILABLE。仅网络异常、408、429 和暂时性 5xx 有界重试，尊重 Retry-After。无效凭证暂停消费并告警。冲突或过期回调隔离核对，不当作成功，不盲重试。

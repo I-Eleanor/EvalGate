@@ -1,4 +1,34 @@
-# 数据边界｜待会话 01 设计
+# 数据模型与事务设计
 
-评测项目、应用版本、用例集版本、任务、单次尝试和结果应可追溯。任务重复提交和消息重复消费分开处理。长期状态以 MySQL 为准。测试应用的数据隔离，日志与报告不存明文密钥。
-会话 01 给出关系、唯一性和事务边界草案；会话 02 才编写数据库迁移和持久化代码。
+会话 01 仅定义逻辑模型，无 DDL。会话 02 由 Flyway 建立业务表，04 引入投递与补偿字段。MySQL 8.4 InnoDB、utf8mb4、UTC 毫秒时间。平台内主键 BIGINT，HTTP 与消息中的 ID 使用十进制字符串。幂等键按大小写精确匹配。核心查询字段使用类型化列，JSON 仅存不可变配置、输入、规则和有大小上限的脱敏证据。
+
+## 关系与索引
+
+| 表 | 核心字段 | 唯一性与查询 |
+|---|---|---|
+| project | id, code, name, adapter_key | code 唯一 |
+| app_version | id, project_id, label, target_ref, config_snapshot, fingerprint | 项目内 label 唯一。快照含代码提交、模型、提示词、知识库和配置版本，仅记录凭证引用 |
+| suite_version | id, project_id, suite_key, revision, dataset_hash, rules_version | 项目、suite_key、revision 联合唯一 |
+| case_item | id, suite_version_id, case_key, input_json, expected_json, severity, fixture_ref, replay_policy | 版本内 case_key 唯一，场景保留完整多轮步骤 |
+| eval_task | id, project_id, baseline_id, candidate_id, suite_version_id, repetitions, request_key, request_hash, trace_id, status, created_at, deadline_at, gate_policy, verdict, reasons | UNIQUE(project_id, request_key)，索引(project_id, created_at, id) |
+| execution | id, task_id, role, case_item_id, repeat_no, isolation_id, state, generation, current_attempt_id, final_attempt_id | UNIQUE(task_id, role, case_item_id, repeat_no)，隔离标识唯一，索引(task_id, state) |
+| attempt | id, execution_id, attempt_no, worker_id, claim_id, lease_until, deadline_at, status, started_at, finished_at, error_code | UNIQUE(execution_id, attempt_no)，claim_id 唯一，索引(status, lease_until) |
+| attempt_result | attempt_id, payload_hash, outcome, assertions_json, evidence_json, timings_json, tokens_in, tokens_out, cost, currency, pricing_version | attempt_id 主键。每次尝试最多一份不可变结果。成本 DECIMAL，可空 |
+| outbox_event | id, execution_id, generation, payload, status, available_at, locked_until, send_count, last_error | UNIQUE(execution_id, generation)，索引(status, available_at)，事件 ID 同时是消息 ID |
+
+一个项目有多个应用版本和用例集版本。任务固定两个同项目的不同版本、一个已冻结的用例集版本和门禁规则。角色 BASELINE/CANDIDATE 通过任务映射版本。每个 Execution 包含多次 Attempt，最终结果只能指向所属执行的一次有效尝试。外键限制删除历史引用，跨表归属由事务校验。已发布版本不可原地修改。数据清理仅针对隔离夹具，验收报告不含原始密钥或对话隐私。
+
+## 事务边界
+
+1. **提交**。验证版本、正数重复次数、用例非空和执行数量上限。按规范化请求体生成摘要。短事务写任务、批量写执行行及首代 outbox。并发唯一键冲突后回滚，再读原任务并比较摘要。任何中途错误整批回滚。02 用测试替身验证，04 切换持久化发件箱。
+2. **投递**。短事务锁定一批到期事件后释放连接，事务外发 MQ。发布确认且未发生无法路由退回才标已发送。失败退避，发布进程崩溃后回收超时锁。重复投递沿用原事件 ID 和代次。
+3. **认领**。按执行 ID、代次与可认领状态条件更新并创建 Attempt，同事务绑定 current_attempt_id。认领响应丢失时同一 claim_id 返回原尝试，其他消费者不能接管有效租约。消息重投不自动新增尝试。
+4. **结果**。先按 attempt_id 查已有结果，内容相同直接确认。新结果必须校验执行归属、当前尝试、租约和截止时间，事务写结果并更新 Attempt 与 Execution。业务失败直接终结，允许重试的技术异常在同一事务递增代次并写新 outbox。只有事务提交后才返回成功。过期和冲突仅留脱敏审计，不能改写有效结果。
+5. **汇总**。按 task_id 汇总执行行，避免所有 Worker 竞争更新同一个任务计数。Java 在最终提交后的独立事务中锁任务行，校验预期总数与终态数，再一次性写入门禁和原因。定时扫描补做漏掉的汇总。超时未完成项先标缺失，再汇总。结果按 final_attempt_id 计一次，费用汇总所有已知真实调用。
+
+## 状态语义
+
+- Task 从 QUEUED 到 RUNNING 再到 FINISHED，超时收尾为 TIMED_OUT。门禁单独取 BLOCK、REVIEW 或 PASS，运行中为空。
+- Execution 从 PENDING 到 RUNNING，技术重试经 RETRY_WAIT 回到 PENDING。终态为 PASS、BUSINESS_FAIL、EXECUTION_ERROR 或 MISSING。已知异常归 EXECUTION_ERROR，截止时仍无可信结论归 MISSING。
+- Attempt 从 RUNNING 到 REPORTED、EXPIRED 或 ABORTED。REPORTED 只说明收到结果，业务结论看 outcome。有效租约过期后先进入核对流程，再决定是否创建新一代任务。
+- SQLite 仅存 attempt_id、请求摘要、脱敏载荷、回传次数、下次重试时间和状态。每个 Worker 一份，不承担全局调度。
