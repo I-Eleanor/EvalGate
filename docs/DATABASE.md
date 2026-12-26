@@ -1,6 +1,6 @@
 # 数据模型与事务设计
 
-会话 02 的 [Flyway V1](../server/src/main/resources/db/migration/V1__catalog_and_evaluation.sql) 已建前八张表。eval_task.total 固定计划分母。execution 的 (id, final_attempt_id) 组合外键约束最终尝试归属。下表为完整目标，投递、代次、当前尝试、认领、租约和尝试截止字段及 outbox_event 留至 04。MySQL 8.4 InnoDB、utf8mb4、UTC 毫秒时间。平台内主键 BIGINT，HTTP 与消息中的 ID 使用十进制字符串。幂等键按大小写精确匹配。核心查询字段使用类型化列，JSON 仅存不可变配置、输入、规则和有大小上限的脱敏证据。
+会话 02 的 [Flyway V1](../server/src/main/resources/db/migration/V1__catalog_and_evaluation.sql) 已建前八张表。eval_task.total 固定计划分母。execution 的 (id, final_attempt_id) 组合外键约束最终尝试归属。下表为完整目标，[Flyway V2](../server/src/main/resources/db/migration/V2__dispatch.sql) 增加代次、当前尝试、认领、租约、硬截止和发件箱，并为旧 PENDING 行补建事件。MySQL 8.4 InnoDB、utf8mb4、UTC 毫秒时间。平台内主键 BIGINT，HTTP 与消息中的 ID 使用十进制字符串。幂等键按大小写精确匹配。核心查询字段使用类型化列，JSON 仅存不可变配置、输入、规则和有大小上限的脱敏证据。
 
 ## 关系与索引
 
@@ -14,7 +14,7 @@
 | execution | id, task_id, role, case_item_id, repeat_no, isolation_id, state, generation, current_attempt_id, final_attempt_id | UNIQUE(task_id, role, case_item_id, repeat_no)，隔离标识唯一，索引(task_id, state) |
 | attempt | id, execution_id, attempt_no, worker_id, claim_id, lease_until, deadline_at, status, started_at, finished_at, error_code | UNIQUE(execution_id, attempt_no)，claim_id 唯一，索引(status, lease_until) |
 | attempt_result | attempt_id, payload_hash, outcome, assertions_json, evidence_json, timings_json, tokens_in, tokens_out, cost, currency, pricing_version | attempt_id 主键。每次尝试最多一份不可变结果。成本 DECIMAL，可空 |
-| outbox_event | id, execution_id, generation, payload, status, available_at, locked_until, send_count, last_error | UNIQUE(execution_id, generation)，索引(status, available_at)，事件 ID 同时是消息 ID |
+| outbox_event | id, execution_id, generation, status, available_at, send_count, last_error | UNIQUE(execution_id, generation)，索引(status, available_at)，事件 ID 同时是消息 ID |
 
 一个项目有多个应用版本和用例集版本。任务固定两个同项目的不同版本、一个已冻结的用例集版本和门禁规则。角色 BASELINE/CANDIDATE 通过任务映射版本。每个 Execution 包含多次 Attempt，最终结果只能指向所属执行的一次有效尝试。外键限制删除历史引用，跨表归属由事务校验。已发布版本不可原地修改。数据清理仅针对隔离夹具，验收报告不含原始密钥或对话隐私。
 
@@ -29,6 +29,12 @@
 ## 状态语义
 
 - Task 从 QUEUED 到 RUNNING 再到 FINISHED，超时收尾为 TIMED_OUT。门禁单独取 BLOCK、REVIEW 或 PASS，运行中为空。
-- Execution 从 PENDING 到 RUNNING，技术重试经 RETRY_WAIT 回到 PENDING。终态为 PASS、BUSINESS_FAIL、EXECUTION_ERROR 或 MISSING。已知异常归 EXECUTION_ERROR，截止时仍无可信结论归 MISSING。
+- Execution 从 PENDING 到 RUNNING，技术重试在同一事务直接回到 PENDING，由发件箱控制可发送时间。终态为 PASS、BUSINESS_FAIL、EXECUTION_ERROR 或 MISSING。已知异常归 EXECUTION_ERROR，截止时仍无可信结论归 MISSING。
 - Attempt 从 RUNNING 到 REPORTED、EXPIRED 或 ABORTED。REPORTED 只说明收到结果，业务结论看 outcome。有效租约过期后先进入核对流程，再决定是否创建新一代任务。
-- SQLite 仅存 attempt_id、请求摘要、脱敏载荷、回传次数、下次重试时间和状态。每个 Worker 一份，不承担全局调度。
+- 04 的 SQLite 仅存 attempt、trace、payload、digest 和 state。退避次数在当前进程中计数，重启重新对账。每个 Worker 一份，不承担全局调度。
+
+## 04 实际实现与设计差异
+
+- outbox_event 从冻结的版本和场景重建定位消息，避免复制 JSON。READY 与 SENDING 复用 available_at 作为下次发送时间和锁到期时间。每次取一行，FOR UPDATE SKIP LOCKED，30 秒超时。send_count 同时校验发布者身份，防止旧确认覆盖新一轮状态。未确认退避 1 至 64 秒。成功为 SENT，过期或已失去投递意义为 CLOSED。
+- 认领、续租、回传及补偿先锁 execution，再取数据库时间。claim_id、lease_until 与 deadline_at 可空兼容 02 测试数据。新认领必须写全。current_attempt_id 与 final_attempt_id 都通过组合外键限制归属。只允许 SAFE 的首次 TIMEOUT 或丢失租约再发一代。首次已回传的异常保留在历史，第二次再超时则终结。租约耗尽且无可信结果记 MISSING。
+- 04 用每 15 秒独立扫描汇总任务，全部终结且含 MISSING 为 TIMED_OUT，否则为 FINISHED。门禁字段保留空值。回调提交与任务终态之间可能有短暂窗口。

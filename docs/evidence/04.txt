@@ -1,0 +1,16 @@
+verify	Test and package Java	2026-12-26T15:44:13.2554036Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+verify	Verify engine lock and test	2026-12-26T15:44:18.5305629Z 48 passed in 1.55s
+verify	Run fixed samples through the queue	2026-12-26T15:44:50.1480386Z  Container evalgate-rabbit-1 Stopped
+verify	Run fixed samples through the queue	2026-12-26T15:44:54.5460762Z  Container evalgate-rabbit-1 Started
+verify	Run fixed samples through the queue	2026-12-26T15:45:19.7075515Z {"traceId": "e65766624c214f41a07c39af0c6bcf85", "reasons": null, "pending": 0, "completed": 2, "baselineId": "1", "repetitions": 1, "running": 0, "createdAt": "2026-12-26T15:44:50.182000Z", "total": 2, "suiteVersionId": "1", "gatePolicy": "v1", "verdict": null, "executionErrors": 0, "missing": 0, "passed": 1, "candidateId": "2", "deadlineAt": "2026-12-26T16:14:50.182000Z", "businessFailed": 1, "projectId": "1", "taskId": "1", "status": "FINISHED"}
+verify	Run fixed samples through the queue	2026-12-26T15:45:19.7270744Z 1 PASS ['1']
+verify	Run fixed samples through the queue	2026-12-26T15:45:19.7316196Z 2 BUSINESS_FAIL ['2']
+verify	Run fixed samples through the queue	2026-12-26T15:45:19.7351434Z {"traceId": "aca98e57be5d4dd1b39f73564da23c22", "reasons": null, "pending": 0, "completed": 2, "baselineId": "1", "repetitions": 1, "running": 0, "createdAt": "2026-12-26T15:44:50.270000Z", "total": 2, "suiteVersionId": "1", "gatePolicy": "v1", "verdict": null, "executionErrors": 1, "missing": 0, "passed": 1, "candidateId": "3", "deadlineAt": "2026-12-26T16:14:50.270000Z", "businessFailed": 0, "projectId": "1", "taskId": "2", "status": "FINISHED"}
+verify	Run fixed samples through the queue	2026-12-26T15:45:19.7444856Z 3 PASS ['3']
+verify	Run fixed samples through the queue	2026-12-26T15:45:19.7495249Z 4 EXECUTION_ERROR ['4', '5']
+verify	Run fixed samples through the queue	2026-12-26T15:45:31.4355523Z interrupt saved 8
+verify	Run fixed samples through the queue	2026-12-26T15:45:35.5474835Z saved 3 ['REPORTED', 'REPORTED']
+verify	Run fixed samples through the queue	2026-12-26T15:45:47.2199522Z interrupt committed 11
+verify	Run fixed samples through the queue	2026-12-26T15:46:04.8098950Z committed 4 ['REPORTED', 'REPORTED']
+verify	Run fixed samples through the queue	2026-12-26T15:46:16.4492401Z interrupt executing 14
+verify	Run fixed samples through the queue	2026-12-26T15:47:20.2681288Z executing 5 ['EXPIRED', 'REPORTED', 'REPORTED']

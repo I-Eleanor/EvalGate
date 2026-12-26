@@ -105,3 +105,20 @@ sequenceDiagram
 | 评测有效性 | 正常、受控业务退化、执行异常三组，标注预期，再与已有检查比较 | 新增检出、漏报、误报、门禁是否符合预期、证据可复现性 |
 
 每份结果附提交、命令、数据版本、资源、并发和原始脱敏记录。禁止把目标值、示例或测试替身数据写成上线成果。
+
+### 04 固定样本与可靠性验收
+
+[测试脚本](../deploy/queue_smoke.py) 通过公开 API 创建 tourism 的 two-days 样本，目标 fixture，地图 map-v1，r1，基线 baseline，候选 alias 或 timeout。每批两个 Execution，一次计划重复。GitHub Actions Ubuntu、MySQL 8.4、RabbitMQ 4、单 Worker 并发 2、预取 2，故障进程独占同一 Worker 卷。命令见 [README](../README.md)。未采集性能或资源指标。
+
+| 实验 | 检查结果与来源 |
+|---|---|
+| 停止 RabbitMQ 后提交 | [停启日志](https://github.com/I-Eleanor/EvalGate/actions/runs/51969414488) 两批均 pending=2，恢复后各完成 2。alias 一次业务失败，timeout 两次 TIMEOUT，计一项执行异常 |
+| 进程在 SQLite 提交后退出 | [中断日志](https://github.com/I-Eleanor/EvalGate/actions/runs/51969726921) 任务 3 重启续传，合计两条 REPORTED |
+| Java 返回 201 后、Worker 获取确认前退出 | 同轮任务 4 合计两条 REPORTED，重新提交相同结果没有增加尝试 |
+| 认领后进入评测函数即退出 | 同轮任务 5 一条 EXPIRED、两条 REPORTED。只在 SAFE 场景重新投递，保留原分母 |
+| 双 Worker 竞争与迟到 | [MySQL 测试](../server/src/test/java/io/evalgate/evaluation/ApiTest.java) 两个线程模拟不同 Worker，一次 CLAIMED、一次 BUSY。通过 SQL 使租约到期，新尝试通过后拒绝旧结果和冲突，NEVER 过期记缺失 |
+| 传输与并发 | [Python 测试](../engine/tests/test_worker.py) HTTP 替身丢失认领与 PUT 响应，重发相同内容。8 个并发处理请求同时最多 2 个。拒绝非法事件，503 五次后隔离，401 停止 |
+
+[最终代码复验](https://github.com/I-Eleanor/EvalGate/actions/runs/51969993572) 和[日志摘录](evidence/04.txt)覆盖上述流程。落盘中断组额外向 RabbitMQ 投递同一消息和一条非法消息，尝试总数仍为 2，死信队列就绪消息数为 1。三组重启后均断言 SQLite 待回传行数为 0。
+
+观察范围是平台内尝试和结果。没有向外部应用建单或调用模型，不能推断外部副作用次数、费用或真实业务检出率。

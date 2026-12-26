@@ -1,4 +1,4 @@
-# 通信协议 v1｜设计稿
+# 通信协议 v1｜04 联调版
 
 01 运行范围仅含 Java `GET /actuator/health` 和 FastAPI `GET /health`，健康契约为 HTTP 200 和 `{"status":"UP"}`。下述业务协议以后续阶段实现与契约测试为准。
 
@@ -22,7 +22,7 @@
 
 每版 1–500 个场景，severity 取 CRITICAL 或 NORMAL，replayPolicy 取 SAFE 或 NEVER。任务按两个角色 × 场景数 × repetitions 展开，最多 10,000 个执行单元。截止时间默认 30 分钟，02 不主动调度或超时收尾。摘要返回 total、completed、passed、businessFailed、executionErrors、missing、pending、running。completed 含所有终态，missing 单列，不能当作通过。
 
-报告路径只读已保存的信息。运行中返回 409 REPORT_NOT_READY，终态返回 task 与分页 pairs，按场景和重复号列出两侧状态、执行 ID、夹具引用和严重性。可由 ID 回查版本、场景和尝试详情。尚未计算门禁、汇总成本或生成发布建议，verdict 和 reasons 可为空。内部回调、消息和浏览器轮询仍为设计。
+报告路径只读已保存的信息。运行中返回 409 REPORT_NOT_READY，终态返回 task 与分页 pairs，按场景和重复号列出两侧状态、执行 ID、夹具引用和严重性。可由 ID 回查版本、场景和尝试详情。尚未计算门禁、汇总成本或生成发布建议，verdict 和 reasons 可为空。04 已实现内部回调与消息，浏览器轮询待开始。
 
 ## 浏览器 → Java
 
@@ -65,7 +65,7 @@
 
 ## Worker → Java
 
-仅内部网络 `/internal/v1`，使用独立服务凭证，凭证由环境注入。Java 绑定 Worker 身份与尝试，核对执行权。所有请求透传 X-Trace-Id。
+仅限本机或隔离网络 `/internal/v1`，使用独立服务凭证，凭证由环境注入。Java 绑定 Worker 身份与尝试，核对执行权。所有请求透传 X-Trace-Id。
 
 | 方法与路径 | 语义 |
 |---|---|
@@ -87,3 +87,12 @@
 ```
 
 400 INVALID_REQUEST，401/403 身份或权限失败，404 NOT_FOUND，409 IDEMPOTENCY_CONFLICT、STALE_ATTEMPT、RESULT_CONFLICT 或 REPORT_NOT_READY，422 INVALID_VERSION_PAIR，429 RATE_LIMITED，503 TEMPORARILY_UNAVAILABLE。仅网络异常、408、429 和暂时性 5xx 有界重试，尊重 Retry-After。无效凭证暂停消费并告警。冲突或过期回调隔离核对，不当作成功，不盲重试。
+
+## 04 已实现的内部调用约定
+
+Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer 加服务令牌）、X-Worker-Id 和 X-Trace-Id。未配置凭证时内部请求拒绝，启用调度还要求非空令牌。当前为可信 Worker 组共用服务令牌，workerId 用于归属校验，不能防止持令牌的实例冒用另一实例身份。服务端不向消息或回调日志写入令牌。
+
+- 消息字段以 [Event](../engine/evalgate/worker.py) 和[正例](../contracts/execution.v1.json)为准。允许新增字段。AMQP message_id 必须等于 messageId。[反例](../contracts/invalid.v1.json)主版本无效。非法消息 reject 且不重新入队。
+- 认领传 UUID claimId。CLAIMED 响应包括 attemptId、serverTime、leaseUntil、deadlineAt、isolationId、traceId、adapterKey、caseKey、version（版本 label）、targetRef、configSnapshot、fixtureRef、inputs、expected、rulesVersion、replayPolicy。只解析 targetRef=fixture。重试同一请求复用 claimId。SKIP 与 BUSY 均确认本次投递，租约由 Java 扫描。
+- 心跳返回 RUNNING。GET 返回 RUNNING、STALE 或 REPORTED，最后一种含 payloadHash。恢复时由 Java 对重复 PUT 计算规范化摘要，SQLite 摘要只检查本地字节完整性。成功的 PUT 响应含字符串 attemptId。usage 目前只能为 null。durationMs 非负，成功或业务失败要求非空断言且 passed 与结论一致，异常要求 errorCode。断言和证据合计最多 64 KiB。
+- 04 实际回传仅对网络失败、408、429、500、502、503、504 退避，最多 5 次。支持秒数形式的 Retry-After，超过 15 秒停止本轮。401/403 停止消费，保留本地记录。超时或拒收时见[恢复步骤](KNOWN_ISSUES.md)。

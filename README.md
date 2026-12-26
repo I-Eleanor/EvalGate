@@ -4,7 +4,7 @@
 
 用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批离线适配示例，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**会话 03 已实现 Python 离线评测和两个适配器。** Java 业务后端由会话 02 交付。 Flyway 管理 MySQL 8.4，支持项目、不可变版本与场景、幂等提交、进度与结果追溯。正常启动时新任务停在 QUEUED。Python 评测独立运行，尚未接入 Java 调度或门禁计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
+**会话 04 已接通固定样本。** Java 写 MySQL 发件箱，经 RabbitMQ 下发单场景，独立 Python Worker 认领、评测、暂存并回传。Java 负责重试和终态汇总。默认 Compose 启用调度，单独运行 JAR 默认只规划任务。报告可查询配对结果，门禁和真实费用仍未计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
 
 ## 单独复现离线评测
 
@@ -22,12 +22,14 @@ Set-Location ..
 
 ## 构建与测试
 
-准备 JDK 21（JAVA_HOME 指向带 javac 的 JDK）、Python 3.12、uv 0.14.0、Node 24、npm 11 和 Docker Compose。Maven Wrapper 首次自动下载 Maven 3.9.16。Java 测试需要运行中的 Docker Linux 引擎，Testcontainers 会自动创建临时 MySQL 8.4。无需配置测试库或模型密钥。Compose 首次启动前在当前终端设置两个不同的强随机密码，后续复用同一个数据卷时须使用原值。请用本机密码管理器保存，勿提交。以下 PowerShell 命令从仓库根目录依次执行。Linux/macOS 使用 `./mvnw` 和 `npm`。
+准备 JDK 21（JAVA_HOME 指向带 javac 的 JDK）、Python 3.12、uv 0.14.0、Node 24、npm 11 和 Docker Compose。Maven Wrapper 首次自动下载 Maven 3.9.16。Java 测试需要运行中的 Docker Linux 引擎，Testcontainers 会自动创建临时 MySQL 8.4。无需配置测试库或模型密钥。Compose 首次启动前在当前终端设置四个独立随机值，后续复用同一个数据卷时须使用原值。请用本机密码管理器保存，勿提交。以下 PowerShell 命令从仓库根目录依次执行。Linux/macOS 使用 `./mvnw` 和 `npm`。
 
 ```powershell
 docker version
 $env:DB_PASSWORD = [guid]::NewGuid().ToString('N')
 $env:DB_ROOT_PASSWORD = [guid]::NewGuid().ToString('N')
+$env:MQ_PASSWORD = [guid]::NewGuid().ToString('N')
+$env:WORKER_TOKEN = [guid]::NewGuid().ToString('N')
 Set-Location server
 .\mvnw.cmd -B -ntp verify
 Set-Location ../engine
@@ -43,7 +45,7 @@ docker compose -f deploy/compose.yaml config -q
 
 如果缺少 uv，可在工具环境使用 `python -m pip install uv==0.14.0`。若 PATH 只有 JRE，请先设置当前会话的 JAVA_HOME 并将其 bin 目录加入 PATH。
 
-## 启动方式一 · 三个本地终端
+## 启动方式一 · 三个本地终端（无队列）
 
 Java 需另备隔离 MySQL 8.4 数据库，设置 DB_URL、DB_USER、DB_PASSWORD，默认地址 127.0.0.1:3306，库名和用户名均为 evalgate，用户需有本库迁移权限。Compose 的 MySQL 仅容器内可访问。每条命令在仓库根目录单独启动。构建产物与 Python 虚拟环境需先按上面步骤生成。
 
@@ -57,7 +59,7 @@ Java 需另备隔离 MySQL 8.4 数据库，设置 DB_URL、DB_USER、DB_PASSWORD
 
 ## 启动方式二 · Docker Compose
 
-只运行 Java 后端可用 `docker compose -f deploy/compose.yaml up -d server`，自动启动专用 MySQL 并等待就绪。用 `Invoke-RestMethod http://127.0.0.1:8080/api/v1/projects` 查询项目，接口示例见 [API](docs/API.md)。`down` 默认保留数据库卷。
+仅启动 Java 与 MySQL 可用 `docker compose -f deploy/compose.yaml up -d server`，自动启动专用 MySQL 并等待就绪。此时无队列和消费者，新任务会等待补发，超过批次期限会记缺失。用 `Invoke-RestMethod http://127.0.0.1:8080/api/v1/projects` 查询项目，接口示例见 [API](docs/API.md)。`down` 默认保留数据库卷。
 
 完整启动先完成上述构建，确保 Docker Linux 引擎可访问，且同端口没有本地服务。Compose 只读挂载 server/target/evalgate.jar 与 web/dist，Python 镜像按 uv.lock 构建。宿主端口可通过 JAVA_PORT、ENGINE_PORT、WEB_PORT 覆盖，检查脚本读取相同变量。
 
@@ -68,6 +70,23 @@ docker compose -f deploy/compose.yaml down
 ```
 
 [GitHub Actions](.github/workflows/ci.yml) 在 main 推送及 PR 时执行三端验证、容器启动和 HTTP 检查。仅运行 `config -q` 不能证明容器已启动。
+
+## 单独验证队列闭环
+
+在仓库根目录先按上方命令完成 Java 构建并设置四个环境变量。下例只启动本阶段需要的服务。使用空闲端口和全新的 Compose 项目名，不复用已有卷。首次启动等待 Java 健康检查返回 UP。脚本会创建测试数据。
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'eg04' + [guid]::NewGuid().ToString('N')
+$env:JAVA_PORT = '28084'
+docker compose -f deploy/compose.yaml up -d --build server worker
+Invoke-RestMethod "http://127.0.0.1:$env:JAVA_PORT/actuator/health"
+python deploy/queue_smoke.py
+docker compose -f deploy/compose.yaml down
+```
+
+仅在全新、独占的测试项目中可用 `python deploy/queue_smoke.py --interrupt-broker --crash` 替换普通检查。该命令会停启 RabbitMQ 和 Worker、注入重复与非法消息、强制测试进程退出并断言卷内记录和死信数。CI 在隔离环境执行此版本。普通 down 保留卷，重用时保留初始密码。不要对共享项目做故障注入或删除卷。
+
+[故障复盘](docs/learning/04-queue.md) · [认领与回调](docs/API.md) · [恢复步骤](docs/KNOWN_ISSUES.md)。默认只解析 fixture 目标和离线版本标签。每个实例独占 SQLite 卷，禁止直接 scale 同一服务。固定样本没有共享出站配额，无需 Redis。
 
 ## 设计与验收
 

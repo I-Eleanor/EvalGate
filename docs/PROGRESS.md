@@ -48,3 +48,15 @@
 | 留证 | `uv run --frozen python -m evalgate.samples` 串行运行，3 条 PASS、7 条 BUSINESS_FAIL、6 条 EXECUTION_ERROR。[16 行脱敏记录](evidence/03.jsonl) 去掉 durationMs 复跑逐行一致 |
 
 仅使用模拟故障，未运行真实应用、原有检查对照、模型和性能实验。04 待开始。见[学习档案](learning/03-engine.md)和[交接单](HANDOFF.md)。
+
+## 04｜已完成
+
+2026-12-26 · main · 基线 67d475f · [代码 da54c85](https://github.com/I-Eleanor/EvalGate/commit/da54c850c1cc5fa5c30b07a27b48feb7e7287f86) · [Actions 51969993572](https://github.com/I-Eleanor/EvalGate/actions/runs/51969993572) 成功 · [脱敏日志摘录](evidence/04.txt)。
+
+| 环境 | 命令和实际结果 |
+|---|---|
+| 本机 Windows | server 下 `.\mvnw.cmd -B -ntp clean test-compile` 成功。engine 下 `uv lock --check`、`uv sync --locked`、`uv run --frozen pytest -q` 成功，48 项通过。Compose config -q 通过。Docker Desktop 启动失败，未在本机启动容器 |
+| Linux CI | JDK 21、Python 3.12。server 下 `./mvnw -B -ntp verify` 使用 Testcontainers MySQL 8.4，12 项全过无跳过。Python 48 项通过，既有 Web 回归和健康检查通过 |
+| 消息与恢复 | `docker compose -f deploy/compose.yaml up -d --build` 后运行 `python deploy/queue_smoke.py --interrupt-broker --crash`。停队列提交、恢复补发、重复投递、死信、技术重试、三处进程中断与卷清理均通过。冲突和迟到由 Java 数据库测试验证 |
+
+[验收明细](VALIDATION.md) · [学习档案](learning/04-queue.md) · [交接](HANDOFF.md)。仅验证固定样本，未接入真实应用和模型，未做 Redis 限流实验或正式压测。05 待开始。
