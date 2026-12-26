@@ -4,13 +4,16 @@
 
 用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批计划接入的示例，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**当前为会话 01 的工程骨架。** 只有两个健康端点、React 预览页、构建和持续集成。未实现评测、数据库、调度与门禁。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
+**会话 02 已实现 Java 业务后端。** Flyway 管理 MySQL 8.4，支持项目、不可变版本与场景、幂等提交、进度与结果追溯。正常启动时新任务停在 QUEUED。执行替身仅在测试中使用，尚无实际调度、评测与门禁计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
 
 ## 构建与测试
 
-准备 JDK 21（JAVA_HOME 指向带 javac 的 JDK）、Python 3.12、uv 0.14.0、Node 24、npm 11 和 Docker Compose。Maven Wrapper 首次自动下载 Maven 3.9.16。无需 MySQL、消息队列或模型密钥。以下 PowerShell 命令从仓库根目录依次执行。Linux/macOS 使用 `./mvnw` 和 `npm`。
+准备 JDK 21（JAVA_HOME 指向带 javac 的 JDK）、Python 3.12、uv 0.14.0、Node 24、npm 11 和 Docker Compose。Maven Wrapper 首次自动下载 Maven 3.9.16。Java 测试需要运行中的 Docker Linux 引擎，Testcontainers 会自动创建临时 MySQL 8.4。无需配置测试库或模型密钥。Compose 首次启动前在当前终端设置两个不同的强随机密码，后续复用同一个数据卷时须使用原值。请用本机密码管理器保存，勿提交。以下 PowerShell 命令从仓库根目录依次执行。Linux/macOS 使用 `./mvnw` 和 `npm`。
 
 ```powershell
+docker version
+$env:DB_PASSWORD = [guid]::NewGuid().ToString('N')
+$env:DB_ROOT_PASSWORD = [guid]::NewGuid().ToString('N')
 Set-Location server
 .\mvnw.cmd -B -ntp verify
 Set-Location ../engine
@@ -28,7 +31,7 @@ docker compose -f deploy/compose.yaml config -q
 
 ## 启动方式一 · 三个本地终端
 
-每条命令在仓库根目录单独启动。构建产物与 Python 虚拟环境需先按上面步骤生成。
+Java 需另备隔离 MySQL 8.4 数据库，设置 DB_URL、DB_USER、DB_PASSWORD，默认地址 127.0.0.1:3306，库名和用户名均为 evalgate，用户需有本库迁移权限。Compose 的 MySQL 仅容器内可访问。每条命令在仓库根目录单独启动。构建产物与 Python 虚拟环境需先按上面步骤生成。
 
 | 组件 | PowerShell | 验证 |
 |---|---|---|
@@ -40,7 +43,9 @@ docker compose -f deploy/compose.yaml config -q
 
 ## 启动方式二 · Docker Compose
 
-先完成上述构建，确保 Docker Linux 引擎可访问，且同端口没有本地服务。Compose 只读挂载 server/target/evalgate.jar 与 web/dist，Python 镜像按 uv.lock 构建。宿主端口可通过 JAVA_PORT、ENGINE_PORT、WEB_PORT 覆盖，检查脚本读取相同变量。
+只运行本阶段可用 `docker compose -f deploy/compose.yaml up -d server`，自动启动专用 MySQL 并等待就绪。用 `Invoke-RestMethod http://127.0.0.1:8080/api/v1/projects` 查询项目，接口示例见 [API](docs/API.md)。`down` 默认保留数据库卷。
+
+完整启动先完成上述构建，确保 Docker Linux 引擎可访问，且同端口没有本地服务。Compose 只读挂载 server/target/evalgate.jar 与 web/dist，Python 镜像按 uv.lock 构建。宿主端口可通过 JAVA_PORT、ENGINE_PORT、WEB_PORT 覆盖，检查脚本读取相同变量。
 
 ```powershell
 docker compose -f deploy/compose.yaml up -d --build

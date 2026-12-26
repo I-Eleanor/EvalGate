@@ -54,5 +54,5 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 - 01 各端独立启动。Java 8080 暴露 `GET /actuator/health`，Python 8000 暴露 `GET /health`，Vite 5173 提供空页面。健康检查只判断本进程，无 MySQL、队列或模型要求。Compose 先校验基础服务定义，业务依赖按阶段加入。
 - 完整联调先启动 MySQL、RabbitMQ 和按需 Redis，等待就绪，Java 执行 Flyway 并启动调度，再启动 Python API、Worker 和前端。Worker 以独立心跳、消费者数和积压监控。命名实例 worker-1、worker-2 等使用不同卷，不共享 SQLite 文件。
 - 会话 05 再配置本地 Vite 代理 /api 至 Java。完整部署用同源反向代理托管静态页和 /api，禁止代理 /internal。首版只供本机或隔离测试网使用，默认绑定回环地址，禁止公网开放。内部回调需服务凭证，跨主机使用 TLS。适配器目标从受控配置按引用解析，禁止提交任意 URL、脚本、仓库或明文凭证。
-- CI 按三端分开执行。Java 验证 Wrapper 构建和健康测试；Python 冻结安装后跑 pytest；前端 npm ci、类型检查、测试与构建。另跑 Compose 配置校验。后续增设 MySQL 集成测试、协议样本校验及 MQ 故障实验。默认使用固定样本，不访问付费模型。
+- CI 按三端分开执行。Java 验证 Wrapper 构建和健康测试；Python 冻结安装后跑 pytest；前端 npm ci、类型检查、测试与构建。另跑 Compose 配置校验。02 已加入 Testcontainers MySQL 集成测试、Compose 数据库就绪检查与 Flyway。后续增设协议样本校验及 MQ 故障实验。默认使用固定样本，不访问付费模型。
 - 只在有共享配额时启用 Redis。延后 Spring Cloud、Kubernetes、独立指标服务、语义裁判与实时推送，分别由独立部署需求、运维压力、标注和实时性要求驱动。

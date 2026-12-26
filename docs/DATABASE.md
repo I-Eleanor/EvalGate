@@ -1,6 +1,6 @@
 # 数据模型与事务设计
 
-会话 01 仅定义逻辑模型，无 DDL。会话 02 由 Flyway 建立业务表，04 引入投递与补偿字段。MySQL 8.4 InnoDB、utf8mb4、UTC 毫秒时间。平台内主键 BIGINT，HTTP 与消息中的 ID 使用十进制字符串。幂等键按大小写精确匹配。核心查询字段使用类型化列，JSON 仅存不可变配置、输入、规则和有大小上限的脱敏证据。
+会话 02 的 [Flyway V1](../server/src/main/resources/db/migration/V1__catalog_and_evaluation.sql) 已建前八张表。eval_task.total 固定计划分母。execution 的 (id, final_attempt_id) 组合外键约束最终尝试归属。下表为完整目标，投递、代次、当前尝试、认领、租约和尝试截止字段及 outbox_event 留至 04。MySQL 8.4 InnoDB、utf8mb4、UTC 毫秒时间。平台内主键 BIGINT，HTTP 与消息中的 ID 使用十进制字符串。幂等键按大小写精确匹配。核心查询字段使用类型化列，JSON 仅存不可变配置、输入、规则和有大小上限的脱敏证据。
 
 ## 关系与索引
 
