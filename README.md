@@ -2,9 +2,23 @@
 
 [![CI](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml/badge.svg)](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml)
 
-用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批计划接入的示例，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
+用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批离线适配示例，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**会话 02 已实现 Java 业务后端。** Flyway 管理 MySQL 8.4，支持项目、不可变版本与场景、幂等提交、进度与结果追溯。正常启动时新任务停在 QUEUED。执行替身仅在测试中使用，尚无实际调度、评测与门禁计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
+**会话 03 已实现 Python 离线评测和两个适配器。** Java 业务后端由会话 02 交付。 Flyway 管理 MySQL 8.4，支持项目、不可变版本与场景、幂等提交、进度与结果追溯。正常启动时新任务停在 QUEUED。Python 评测独立运行，尚未接入 Java 调度或门禁计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
+
+## 单独复现离线评测
+
+从仓库根目录运行，使用 Python 3.12 和 uv 0.14.0。无需启动 Java、Docker、被测应用或模型。
+
+```powershell
+Set-Location engine
+uv sync --locked
+uv run --frozen pytest -q
+uv run --frozen python -m evalgate.samples
+Set-Location ..
+```
+
+最后一条 Python 命令逐行打印 JSON。16 条样本含 3 条通过、7 条受控业务失败和 6 条执行异常。命令正常结束表示样本运行完成。查看 [原始脱敏结果](docs/evidence/03.jsonl) 与 [判断依据](docs/learning/03-engine.md)。本次未发现或验证真实应用缺陷。
 
 ## 构建与测试
 
@@ -43,7 +57,7 @@ Java 需另备隔离 MySQL 8.4 数据库，设置 DB_URL、DB_USER、DB_PASSWORD
 
 ## 启动方式二 · Docker Compose
 
-只运行本阶段可用 `docker compose -f deploy/compose.yaml up -d server`，自动启动专用 MySQL 并等待就绪。用 `Invoke-RestMethod http://127.0.0.1:8080/api/v1/projects` 查询项目，接口示例见 [API](docs/API.md)。`down` 默认保留数据库卷。
+只运行 Java 后端可用 `docker compose -f deploy/compose.yaml up -d server`，自动启动专用 MySQL 并等待就绪。用 `Invoke-RestMethod http://127.0.0.1:8080/api/v1/projects` 查询项目，接口示例见 [API](docs/API.md)。`down` 默认保留数据库卷。
 
 完整启动先完成上述构建，确保 Docker Linux 引擎可访问，且同端口没有本地服务。Compose 只读挂载 server/target/evalgate.jar 与 web/dist，Python 镜像按 uv.lock 构建。宿主端口可通过 JAVA_PORT、ENGINE_PORT、WEB_PORT 覆盖，检查脚本读取相同变量。
 

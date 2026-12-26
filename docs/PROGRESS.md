@@ -33,4 +33,18 @@
 | 结果 | 固定替身验证尝试历史、异常、脱敏证据、未知费用、配对和重试不扩大分母。运行中报告 409 |
 | 部署 | 独立 Compose 项目执行 config -q、up -d server，28082 端口创建项目，restart server 后仍可读，down -v 清理本次临时资源。Docker Desktop 已恢复关闭 |
 
-03 待开始。未运行真实应用或模型，队列、回调、门禁和前端业务未实现。详见[交接单](HANDOFF.md)和[学习档案](INTERVIEW.md)。
+02 结束时 03 待开始。未运行真实应用或模型，队列、回调、门禁和前端业务未实现。详见[交接单](HANDOFF.md)和[学习档案](INTERVIEW.md)。
+
+## 03｜已完成
+
+2026-12-26 · main · 基线 5dbaad7 · [代码 62593a2](https://github.com/I-Eleanor/EvalGate/commit/62593a264dc8f1bf3051a2e401ffad306009223a) · [GitHub Actions 51967567828](https://github.com/I-Eleanor/EvalGate/actions/runs/51967567828) 三端测试构建、Compose 启动与 HTTP 检查通过。
+
+| 验收项 | 实际验证与结果 |
+|---|---|
+| 环境 | Windows、Python 3.12.0、uv 0.14.0。在 engine 运行 `uv lock --check`、`uv sync --locked` 通过，依赖未变 |
+| 测试 | `uv run --frozen pytest -q` 39 项全过。独立复跑只读中断与未写入两项通过。覆盖第三适配器、截止、取消、无断言、未知配置、异常与证据脱敏 |
+| 工单 | 首次可见与丢包两组，分别验证正常、重复建单、关联错误、凭证泄露、无只读能力和超时。验证相同请求重放，丢包组不调用用户查询 |
+| 行程 | 同名不同实体通过，同 ID 跨天别名触发业务失败，无法唯一映射和超时记执行异常 |
+| 留证 | `uv run --frozen python -m evalgate.samples` 串行运行，3 条 PASS、7 条 BUSINESS_FAIL、6 条 EXECUTION_ERROR。[16 行脱敏记录](evidence/03.jsonl) 去掉 durationMs 复跑逐行一致 |
+
+仅使用模拟故障，未运行真实应用、原有检查对照、模型和性能实验。04 待开始。见[学习档案](learning/03-engine.md)和[交接单](HANDOFF.md)。
