@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: server/pom.xml
+      - name: Test and package Java
+        working-directory: server
+        run: ./mvnw -B -ntp verify
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify engine lock and test
+        working-directory: engine
+        run: |
+          python -m pip install uv==0.14.0
+          uv sync --locked
+          uv run --frozen pytest -q
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Test and build web
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Validate Compose and start all three services
+        run: |
+          docker compose -f deploy/compose.yaml config -q
+          docker compose -f deploy/compose.yaml up -d --build
+      - name: Check live endpoints
+        run: python deploy/smoke.py
+      - name: Container logs
+        if: failure()
+        run: docker compose -f deploy/compose.yaml logs --tail 80
+      - name: Stop services
+        if: always()
+        run: docker compose -f deploy/compose.yaml down

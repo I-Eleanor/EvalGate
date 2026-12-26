@@ -1,0 +1,6 @@
+*
+!evalgate/
+!evalgate/*.py
+!pyproject.toml
+!uv.lock
+**/__pycache__/
