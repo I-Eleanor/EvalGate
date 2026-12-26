@@ -29,7 +29,8 @@ class Publisher {
     }
 
     @Bean
-    Declarables routes() {
+    Declarables routes(@org.springframework.beans.factory.annotation.Value("${evalgate.worker-token}") String token) {
+        if (token.isBlank()) throw new IllegalStateException("Dispatch requires WORKER_TOKEN");
         var exchange = new DirectExchange("evalgate.v1");
         var dead = new Queue("evalgate.execution.dlq.v1");
         var queue = QueueBuilder.durable("evalgate.execution.v1")

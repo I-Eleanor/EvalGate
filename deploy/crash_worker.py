@@ -32,6 +32,12 @@ async def crash(point):
                 print("interrupt", point, item.message_id, flush=True)
                 os._exit(17)
 
+            if point == "saved":
+                # One exact duplicate and one invalid major version, both via the real queue.
+                await channel.default_exchange.publish(
+                    aio_pika.Message(item.body, message_id=item.message_id), routing_key=queue.name)
+                await channel.default_exchange.publish(
+                    aio_pika.Message(b'{"schemaVersion":2}', message_id="invalid"), routing_key=queue.name)
             if point == "executing":
                 worker.evaluate = interrupt
             elif point == "saved":

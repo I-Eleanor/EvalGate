@@ -36,7 +36,7 @@ public class Attempts {
     public Map<String,Object> claim(long id, Claim c) {
         long task = lock(id);
         var rows = db.queryForList("""
-            SELECT e.state,a.claim_id,a.worker_id,a.lease_until>UTC_TIMESTAMP(3) live
+            SELECT e.state,a.claim_id,a.worker_id,CAST(a.lease_until>UTC_TIMESTAMP(3) AS SIGNED) live
             FROM execution e JOIN eval_task t ON t.id=e.task_id
             JOIN outbox_event o ON o.execution_id=e.id AND o.generation=e.generation
             LEFT JOIN attempt a ON a.id=e.current_attempt_id
@@ -54,7 +54,7 @@ public class Attempts {
                   LEAST(deadline_at,UTC_TIMESTAMP(3)+INTERVAL 180 SECOND) FROM eval_task WHERE id=?
                 """, id,c.generation(),c.workerId(),c.claimId().toString(),task);
             db.update("UPDATE execution SET state='RUNNING',current_attempt_id=LAST_INSERT_ID() WHERE id=?",id);
-        } else if (!"RUNNING".equals(row.get("state")) || !"1".equals(String.valueOf(row.get("live")))) {
+        } else if (!"RUNNING".equals(row.get("state")) || !(row.get("live") instanceof Number live) || live.intValue()!=1) {
             return Map.of("status","SKIP");
         } else if (!c.claimId().toString().equals(row.get("claim_id")) || !c.workerId().equals(row.get("worker_id"))) {
             return Map.of("status","BUSY");
@@ -76,12 +76,12 @@ public class Attempts {
         return snapshot;
     }
 
-    private record Owner(long execution, long task, String hash, boolean live) {}
+    private record Owner(long execution, String hash, boolean live) {}
 
     private Owner owned(long id, String worker) {
         long execution = Problem.require(db.queryForList("SELECT execution_id FROM attempt WHERE id=?",
                 Long.class,id).stream().findFirst().orElse(null));
-        long task = lock(execution);
+        lock(execution);
         return db.queryForObject("""
             SELECT a.worker_id,r.payload_hash,a.status='RUNNING' AND e.current_attempt_id=a.id
               AND e.state='RUNNING' AND LEAST(a.lease_until,a.deadline_at,t.deadline_at)>UTC_TIMESTAMP(3) live
@@ -89,7 +89,7 @@ public class Attempts {
             LEFT JOIN attempt_result r ON r.attempt_id=a.id WHERE a.id=?
             """, (rs,n) -> {
                 if (!worker.equals(rs.getString(1))) throw new Problem(403,"FORBIDDEN","执行者不匹配");
-                return new Owner(execution,task,rs.getString(2),rs.getBoolean(3));
+                return new Owner(execution,rs.getString(2),rs.getBoolean(3));
             },id);
     }
 

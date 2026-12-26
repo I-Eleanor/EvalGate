@@ -233,6 +233,7 @@ class ApiTest extends MysqlTest {
     @Test
     void failureAfterTwoBatchesRollsBackAndAllowsRetry() throws Exception {
         int before = sql.queryForObject("SELECT COUNT(*) FROM execution", Integer.class);
+        int events = sql.queryForObject("SELECT COUNT(*) FROM outbox_event",Integer.class);
         stub.fail = true;
         try {
             expect(503, request(project + "/tasks", body(126), "retry"));
@@ -242,7 +243,9 @@ class ApiTest extends MysqlTest {
         }
         assertTrue(get(project + "/tasks").get("items").isEmpty());
         assertEquals(before, sql.queryForObject("SELECT COUNT(*) FROM execution", Integer.class));
+        assertEquals(events,sql.queryForObject("SELECT COUNT(*) FROM outbox_event",Integer.class));
         expect(202, request(project + "/tasks", body(126), "retry"));
+        assertEquals(events+252,sql.queryForObject("SELECT COUNT(*) FROM outbox_event",Integer.class));
     }
 
     @Test

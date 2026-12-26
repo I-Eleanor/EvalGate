@@ -83,6 +83,13 @@ def run():
             assert summary["status"] == "FINISHED" and summary["passed"] == summary["businessFailed"] == 1, summary
             attempts = [a["status"] for e in api("/tasks/"+task+"/executions")["items"]
                         for a in api("/executions/"+e["executionId"]+"/attempts")["items"]]
+            subprocess.run(COMPOSE + ["exec", "-T", "worker", "/app/.venv/bin/python", "-c",
+                           "import sqlite3; db=sqlite3.connect('/journal/results.db'); "
+                           "assert db.execute('SELECT count(*) FROM pending').fetchone()[0] == 0"], check=True)
+            if point == "saved":
+                queues = subprocess.check_output(COMPOSE + ["exec", "-T", "rabbit", "rabbitmqctl",
+                                                  "list_queues", "name", "messages_ready"], text=True)
+                assert any(row.split() == ["evalgate.execution.dlq.v1", "1"] for row in queues.splitlines()), queues
             print(point, task, attempts, flush=True)
             assert sorted(attempts) == (["EXPIRED"] if point == "executing" else []) + ["REPORTED"] * 2
 

@@ -16,6 +16,14 @@ class HealthTest extends MysqlTest {
     int port;
 
     @Test
+    void anonymousWorkerCannotReadAttempts() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/internal/v1/attempts/1"))
+                .timeout(Duration.ofSeconds(10)).build();
+        var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, response.statusCode());
+    }
+
+    @Test
     void healthIsPublicAndContainsOnlyStatus() throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/actuator/health"))
                 .timeout(Duration.ofSeconds(10)).build();

@@ -94,12 +94,16 @@ class Worker:
                     if done:
                         break
                     sent = clock()
+                    if sent >= lease:
+                        raise Rejected
                     try:
                         async with asyncio.timeout_at(lease):
                             await request(self.client, "POST", f"/attempts/{attempt}/heartbeat",
                                           trace, attempts=1)
                     except Rejected:
                         # A concurrent PUT can have committed before its response reaches us.
+                        if job.done():
+                            break
                         status = await request(self.client, "GET", f"/attempts/{attempt}", trace, attempts=1)
                         if status["status"] != "REPORTED":
                             raise
