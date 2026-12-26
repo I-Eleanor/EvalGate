@@ -63,5 +63,29 @@ def run():
             print(unit["executionId"], unit["state"], [a["attemptId"] for a in history], flush=True)
 
 
+    if "--crash" in sys.argv:
+        for point in ("saved", "committed", "executing"):
+            subprocess.run(COMPOSE + ["stop", "worker"], check=True)
+            try:
+                task = api(project+"/tasks", dict(baselineId=versions[0], candidateId=versions[1],
+                                                  suiteVersionId=suite, repetitions=1))["taskId"]
+                fault = Path(__file__).with_name("crash_worker.py").read_bytes()
+                process = subprocess.run(COMPOSE + ["run", "--rm", "-T", "--no-deps", "worker",
+                                                      "/app/.venv/bin/python", "-", point], input=fault)
+                assert process.returncode == 17, process.returncode
+            finally:
+                subprocess.run(COMPOSE + ["start", "worker"], check=True)
+            for _ in range(100):
+                summary = api("/tasks/"+task)
+                if summary["status"] == "FINISHED":
+                    break
+                time.sleep(1)
+            assert summary["status"] == "FINISHED" and summary["passed"] == summary["businessFailed"] == 1, summary
+            attempts = [a["status"] for e in api("/tasks/"+task+"/executions")["items"]
+                        for a in api("/executions/"+e["executionId"]+"/attempts")["items"]]
+            print(point, task, attempts, flush=True)
+            assert sorted(attempts) == (["EXPIRED"] if point == "executing" else []) + ["REPORTED"] * 2
+
+
 if __name__ == "__main__":
     run()

@@ -56,7 +56,7 @@ jobs:
       - name: Check live endpoints
         run: python deploy/smoke.py
       - name: Run fixed samples through the queue
-        run: python deploy/queue_smoke.py --interrupt-broker
+        run: python deploy/queue_smoke.py --interrupt-broker --crash
       - name: Container logs
         if: failure()
         run: docker compose -f deploy/compose.yaml logs --tail 80
