@@ -16,7 +16,7 @@ import io.evalgate.common.Problem;
 
 @Service
 record TaskService(Catalog catalog, TaskMapper db, Json json, TransactionTemplate tx,
-                   ApplicationEventPublisher events) {
+                   ApplicationEventPublisher events, io.evalgate.dispatch.Outbox outbox) {
     record Request(@Positive long baselineId, @Positive long candidateId,
                    @Positive long suiteVersionId, @Positive int repetitions) {}
     record Submission(long taskId, boolean created) {}
@@ -63,6 +63,7 @@ record TaskService(Catalog catalog, TaskMapper db, Json json, TransactionTemplat
             }
         }
         if (!batch.isEmpty()) db.insertUnits(id, batch);
+        outbox.plan(id);
         // Only synchronous, local transactional listeners. No network calls here.
         events.publishEvent(new Planned(id));
         return new Submission(id, true);

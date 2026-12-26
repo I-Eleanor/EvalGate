@@ -22,6 +22,9 @@ class ApiErrors extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
         String trace = UUID.randomUUID().toString().replace("-", "");
+        String incoming = request.getHeader(TRACE);
+        if (request.getRequestURI().startsWith("/internal/") && incoming != null && incoming.matches("[a-f0-9]{32}"))
+            trace = incoming;
         response.setHeader(TRACE, trace);
         request.setAttribute(TRACE, trace);
         chain.doFilter(request, response);

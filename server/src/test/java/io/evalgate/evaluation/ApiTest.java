@@ -160,6 +160,73 @@ class ApiTest extends MysqlTest {
         expect(404, request("/tasks/999999", null, null));
     }
 
+    @Autowired Attempts attempts;
+
+    AttemptApi.Claim claim(long unit, int generation, String worker) {
+        long message = sql.queryForObject("SELECT id FROM outbox_event WHERE execution_id=? AND generation=?",
+                Long.class,unit,generation);
+        return new AttemptApi.Claim(message,generation,UUID.randomUUID(),worker);
+    }
+
+    @Test
+    void duplicateDeliveryLateResultAndLostResponse() throws Exception {
+        long task = expect(202, request(project + "/tasks",body(1),"race")).get("taskId").asLong();
+        var units = sql.queryForList("SELECT id FROM execution WHERE task_id=?",Long.class,task);
+        long unit = units.getFirst();
+        var claims = java.util.List.of(claim(unit,1,"one"),claim(unit,1,"two"));
+        var gate = new java.util.concurrent.CyclicBarrier(2);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var jobs = claims.stream().map(c -> pool.submit(() -> {
+                gate.await(5,java.util.concurrent.TimeUnit.SECONDS);
+                return attempts.claim(unit,c);
+            })).toList();
+            var first = jobs.getFirst().get();
+            var second = jobs.getLast().get();
+            boolean won = first.get("status").equals("CLAIMED");
+            assertEquals("BUSY",(won ? second : first).get("status"));
+            var winner = won ? claims.getFirst() : claims.getLast();
+            var original = attempts.claim(unit,winner);
+            assertEquals((won ? first : second).get("attemptId"),original.get("attemptId"));
+            long old = Long.parseLong(original.get("attemptId").toString());
+            assertEquals("RUNNING",attempts.inspect(old,winner.workerId(),true).get("status"));
+            sql.update("UPDATE attempt SET lease_until=UTC_TIMESTAMP(3) WHERE id=?",old);
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.inspect(old,winner.workerId(),true));
+            attempts.reconcile();
+            assertEquals("SKIP",attempts.claim(unit,winner).get("status"));
+            long next = Long.parseLong(attempts.claim(unit,claim(unit,2,"two")).get("attemptId").toString());
+            var pass = new AttemptApi.Result(unit,"PASS",java.util.List.of(java.util.Map.of("passed",true)),
+                    java.util.Map.of(),4L,null,null);
+            var conflict = new AttemptApi.Result(unit,"EXECUTION_ERROR",java.util.List.of(),
+                    java.util.Map.of(),2L,"TIMEOUT",null);
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(next,"one",pass));
+            assertTrue(attempts.report(next,"two",pass));
+            assertFalse(attempts.report(next,"two",pass));
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(next,"two",conflict));
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(old,winner.workerId(),conflict));
+            assertEquals(next,sql.queryForObject("SELECT final_attempt_id FROM execution WHERE id=?",Long.class,unit));
+            sql.update("UPDATE eval_task SET deadline_at=UTC_TIMESTAMP(3) WHERE id=?",task);
+            attempts.reconcile();
+            var summary = get("/tasks/"+task);
+            assertEquals("TIMED_OUT",summary.get("status").asString());
+            assertEquals(1,summary.get("missing").asInt());
+            assertEquals(1,summary.get("passed").asInt());
+        }
+    }
+
+    @Test
+    void neverReplayUnknownSideEffects() throws Exception {
+        suite = create(project+"/suites",dataset(CASE.replace("SAFE","NEVER")).replace("sample","unsafe"));
+        long task = expect(202,request(project+"/tasks",body(1),"unsafe")).get("taskId").asLong();
+        var units = sql.queryForList("SELECT id FROM execution WHERE task_id=?",Long.class,task);
+        for (long unit : units) {
+            attempts.claim(unit,claim(unit,1,"one"));
+            sql.update("UPDATE attempt SET lease_until=UTC_TIMESTAMP(3) WHERE execution_id=?",unit);
+        }
+        attempts.reconcile();
+        assertEquals(2,get("/tasks/"+task).get("missing").asInt());
+        assertEquals(2,sql.queryForObject("SELECT SUM(generation) FROM execution WHERE task_id=?",Integer.class,task));
+    }
+
     @Autowired StubExecutor stub;
     @Autowired Lifecycle lifecycle;
 
