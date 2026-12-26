@@ -1,20 +1,18 @@
-# 会话 01 已完成｜请新开对话进入会话 02
+# 会话 02 已完成｜请新开对话进入会话 03
 
-2026-12-26 · [I-Eleanor/EvalGate](https://github.com/I-Eleanor/EvalGate) · main。工程提交 `b9fabbb`，交接与设计文档在其后的 main 提交。以 `git log -1` 和远程分支为准。02 待开始，原会话不得执行。
+2026-12-26 · [I-Eleanor/EvalGate](https://github.com/I-Eleanor/EvalGate) · main · [业务代码 2a6d529](https://github.com/I-Eleanor/EvalGate/commit/2a6d5294c3ecc902e967662e02d143213ca16be7)。交接文档在其后，接手用 git log -1、git status -sb 和远程 main 核对。03 待开始，原会话不得执行。
 
-## 已交付
+## 交付与验收
 
-- [D01–D16](DECISIONS.md) 已确认。[方案总览](01-SUMMARY.md)、[架构](ARCHITECTURE.md)、[数据模型](DATABASE.md)、[通信协议](API.md) 和[实验计划](VALIDATION.md)已归档。
-- 三端工程、两个健康端点、React 预览、锁文件、Maven Wrapper、Compose、HTTP 检查和 GitHub Actions。执行命令见 [README](../README.md)。本地三端测试与构建通过，[CI](https://github.com/I-Eleanor/EvalGate/actions/runs/51943540452) 完成容器启动与三端 HTTP 验证。
-- 版本、实际命令和未验证范围见[进度](PROGRESS.md)与[已知风险](KNOWN_ISSUES.md)。本地 Docker 引擎未连接。未实现业务模块、运行实际评测或调用真实模型。
-- 接手时如果仓库上一级有 `EvalGate-HANDOFF.local.md`，仅本地读取。不要提交、打包或公开个人信息，重写交接单时保留本提示。用户希望 AI 主导实现，简洁解释关键取舍，参与验收与核心源码阅读。
+- [README](../README.md) 有运行命令。[数据库](DATABASE.md) 与 [接口](API.md) 标出已实现范围。MySQL 8.4、Flyway、MyBatis-Plus，支持项目、冻结版本、用例集、任务计划、状态及结果追溯。核心无特定应用分支。
+- 本地 clean verify 9/9，12 个并发请求只建一个任务，252 行写入后故障整批回滚。验证跨项目拒绝、非法状态、最终尝试归属和配对查询。本地 Compose 启动 Java 和 MySQL，重启 Java 后项目数据保留。[代码 CI](https://github.com/I-Eleanor/EvalGate/actions/runs/51963742718) 通过。详见[进度](PROGRESS.md)、[学习档案](learning/02-java.md)。
+- 测试替身只在 Java 测试中写入结果。正常提交停在 QUEUED。未实现投递、执行回调、超时补偿和门禁计算。无真实模型、真实应用、性能或缺陷检出结论。复验前检查 Docker。见[已知问题](KNOWN_ISSUES.md)。
+- 上一级 EvalGate-HANDOFF.local.md 仅供本地读取，禁止提交、打包或公开。重写交接单须保留此提示。用户希望 AI 主导，简明说明关键取舍，参与核心代码阅读、故障分析和验收。
 
-## 后续约束
+## 03 范围与停止条件
 
-平台独立可用。智扫通与旅游规划助手只作为首批适配目标。应用特有规则、字段和凭证处理留在适配器，通用任务、存储、报告和门禁不得依赖应用代码。不重建已有 RAG、Agent 或专项评分能力。接入时区分首次响应与重放凭证，复核[工单验收分组和真实模型配对实验](VALIDATION.md)。模拟结果不能替代真实实验。
+遵循[路线图](ROADMAP.md)与[验证计划](VALIDATION.md)。适配器隔离应用特有的调用、夹具和断言，共用结果与证据结构。使用固定样本分别验证两应用，能区分 PASS、BUSINESS_FAIL、EXECUTION_ERROR，检出受控错误且可追溯。工单重放必须省略 access_key，丢包组不能假定用户持有凭证。行程按可核实实体对照。禁止把模拟检出写作真实缺陷。不接正式队列、Worker 回调闭环或前端，不重建已有 RAG、Agent 或评分脚本。验收、同步、交接后停下。
 
-会话 02 按[路线图](ROADMAP.md)验收。优先核对 Docker 和真实 MySQL 条件。执行端仅用测试替身，不接队列，不实现 Worker、页面或真实模型。结束条件是迁移和业务查询可验证，同键并发只建一条任务，冲突、回滚和非法状态均有测试，CI 通过并完成交接。环境受阻就保留 02 并记录恢复步骤。
+## 新对话开场白
 
-## 会话 02 开场白
-
-> 继续 I-Eleanor/EvalGate 的会话 02「Java 业务后端」。先读 AGENTS.md、README.md、docs/HANDOFF.md、PROGRESS.md、ROADMAP.md、KNOWN_ISSUES.md 和相关设计，核对 main 最新提交。如有本地个人交接补充，仅本地读取。沿用 D01–D16，保持核心与被测应用解耦。只做 MySQL 迁移、项目、用例集、版本、任务及结果查询，用测试替身隔离执行端。验证并发同键只建一条任务、事务回滚和非法状态拒绝。不开发 Python 引擎、消息队列或前端。更新交接、学习档案和进度，验收后同步 GitHub。只做本阶段，完成后停下并提醒换对话。
+> 继续 I-Eleanor/EvalGate 会话 03「Python 评测引擎」。先读 AGENTS.md、README.md、docs/HANDOFF.md、PROGRESS.md、ROADMAP.md、KNOWN_ISSUES.md、全部设计文档及仓库上一级的 EvalGate-HANDOFF.local.md（仅本地读取），核对 main 最新提交。沿用 D01–D16，由你主导开发，简述关键取舍。只做 Python 评测引擎和智扫通、旅游规划助手两个适配器，用固定样本验证成功、业务失败和执行异常，注入可控错误并保留脱敏证据，覆盖工单首次响应可见与丢失两组。保持核心通用，不接正式队列、不开发页面、不调用真实模型。实际运行测试，同步 GitHub，更新交接、进度和学习档案。只做本阶段，完成后停下并提醒换对话。

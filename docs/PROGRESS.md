@@ -18,4 +18,19 @@
 | GitHub | [Actions 51943540452](https://github.com/I-Eleanor/EvalGate/actions/runs/51943540452) | Linux 三端构建测试、Compose up、HTTP 检查与 down 均通过 |
 | 被测应用 | 只读核对两个仓库的测试和智扫通重放路由 | 已修订分组验收，未运行应用测试或模型，无业务检出与性能结论 |
 
-会话 02 待开始。尚无业务表、业务 API、评测引擎、队列接入或模型调用。后续依赖须在对应会话实测。详见[交接单](HANDOFF.md)和[学习档案](INTERVIEW.md)。
+01 结束时仅有骨架，未开发业务。
+
+## 02｜已完成
+
+2026-12-26 · main · [代码 2a6d529](https://github.com/I-Eleanor/EvalGate/commit/2a6d5294c3ecc902e967662e02d143213ca16be7) · [GitHub Actions 51963742718](https://github.com/I-Eleanor/EvalGate/actions/runs/51963742718) 三端测试、构建、Compose 启动和 HTTP 检查通过。
+
+| 验收项 | 实际验证与结果 |
+|---|---|
+| 数据库 | JDK 21.0.8，server 下 `.\mvnw.cmd -B -ntp clean verify` 9 项全过，无跳过，JAR 打包成功。Testcontainers 启动 MySQL 8.4，Flyway V1 空库创建 8 张业务表 |
+| 目录 | 真实 HTTP 验证项目、版本、场景、分页、敏感字段拒绝、重复场景回滚和版本归属 |
+| 幂等 | 12 个并发 POST 返回 1 次 202 和 11 次 200，唯一任务、6 个独立执行单元。内容变化 409，字段换序重用，项目与大小写隔离 |
+| 事务与状态 | 同步测试监听器观察到两批共 252 行后抛错，任务与执行全部回滚，同键重试成功。拒绝提前结束、重复启动、跨执行绑定及终态回写 |
+| 结果 | 固定替身验证尝试历史、异常、脱敏证据、未知费用、配对和重试不扩大分母。运行中报告 409 |
+| 部署 | 独立 Compose 项目执行 config -q、up -d server，28082 端口创建项目，restart server 后仍可读，down -v 清理本次临时资源。Docker Desktop 已恢复关闭 |
+
+03 待开始。未运行真实应用或模型，队列、回调、门禁和前端业务未实现。详见[交接单](HANDOFF.md)和[学习档案](INTERVIEW.md)。

@@ -2,6 +2,28 @@
 
 01 运行范围仅含 Java `GET /actuator/health` 和 FastAPI `GET /health`，健康契约为 HTTP 200 和 `{"status":"UP"}`。下述业务协议以后续阶段实现与契约测试为准。
 
+## 02 已实现的公开接口
+
+下表的公开路径均已接入，另有 GET /projects/{id}/suites/{suite}/cases。版本与用例集创建后冻结。列表按数字 ID 升序，cursor 为上一页 nextCursor。目录 POST 返回 201 和字符串 id。标识重复返回 409 ALREADY_EXISTS，跨项目或空用例集提交任务返回 422 INVALID_SUITE。任务键为 1–128 位 ASCII 字母、数字或 . _ : -，区分大小写。任务创建后的 traceId 保持不变，每次 HTTP 请求有自己的 X-Trace-Id。
+
+按顺序发送以下 JSON。将上一步返回的 id 代入路径。两次版本创建须使用不同 label，替换快照即可。adapterKey、targetRef、fixtureRef 只接收符号标识，02 不解析也不访问目标。configSnapshot、input、expected 只放脱敏对象，单项最多 64 KiB。服务端拦截常见凭证字段名，无法识别任意文本中的秘密。
+
+```json
+{"code":"echo","name":"回声测试","adapterKey":"echo"}
+```
+
+```json
+{"label":"v1","targetRef":"sandbox","configSnapshot":{"commit":"abc","model":"fixture","prompt":"p1","knowledge":"k1","config":"c1"}}
+```
+
+```json
+{"suiteKey":"smoke","revision":1,"rulesVersion":"r1","cases":[{"caseKey":"echo","input":{"steps":["a","b"]},"expected":{"count":2},"severity":"CRITICAL","fixtureRef":"empty","replayPolicy":"SAFE"}]}
+```
+
+每版 1–500 个场景，severity 取 CRITICAL 或 NORMAL，replayPolicy 取 SAFE 或 NEVER。任务按两个角色 × 场景数 × repetitions 展开，最多 10,000 个执行单元。截止时间默认 30 分钟，02 不主动调度或超时收尾。摘要返回 total、completed、passed、businessFailed、executionErrors、missing、pending、running。completed 含所有终态，missing 单列，不能当作通过。
+
+报告路径只读已保存的信息。运行中返回 409 REPORT_NOT_READY，终态返回 task 与分页 pairs，按场景和重复号列出两侧状态、执行 ID、夹具引用和严重性。可由 ID 回查版本、场景和尝试详情。尚未计算门禁、汇总成本或生成发布建议，verdict 和 reasons 可为空。内部回调、消息和浏览器轮询仍为设计。
+
 ## 浏览器 → Java
 
 同源 `/api/v1`，UTF-8 JSON，字段统一 camelCase，时间为 UTC ISO 8601，耗时毫秒，ID 和金额按字符串传输。前端从 OpenAPI 生成类型，fetch 统一处理错误。列表返回 items 和 nextCursor，默认 20 条，上限 100 条。服务端返回 X-Trace-Id，任务创建后保留任务 traceId 供后续追踪。
