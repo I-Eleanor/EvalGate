@@ -1,0 +1,5 @@
+{"candidate":"reordered","taskId":"1","submitted":"QUEUED","total":2,"counts":["2","0","0","0"],"diff":"均通过","summaryReads":7,"attempts":["第 1 次尝试 #1 · 最终结果"]}
+{"rule":"cross_day_duplicates","wanted":"[]","actual":"[{\"id\":\"poi-1\",\"days\":[1,2]}]","facts":{"stage":"checked","visits":{"poi-1":[1,2],"poi-2":[1]},"dayCount":2}}
+{"candidate":"alias","taskId":"2","submitted":"QUEUED","total":2,"counts":["1","1","0","0"],"diff":"新增失败","summaryReads":6,"attempts":["第 1 次尝试 #4 · 最终结果"]}
+{"candidate":"timeout","taskId":"3","submitted":"QUEUED","total":2,"counts":["1","0","1","0"],"diff":"无法比较","summaryReads":7,"attempts":["第 2 次尝试 #7 · 最终结果","第 1 次尝试 #6 · 历史尝试"]}
+OK Chrome fixture demo, replay 202 -> 200, terminal polling stopped

@@ -4,7 +4,11 @@
 
 用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**会话 06 已完成双应用隔离对照、故障复现和模拟性能实验。** [运行方法与实测数据](docs/SYSTEM_TESTS.md) · [学习档案](docs/learning/06-system.md)。在仓库根目录执行 `python deploy/verify_06.py` 可离线复核。实际应用走独立 Python 测试入口，真实模型未验证。
+**本轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。PRD 部分满足，发布建议仍需人工判读，费用未知。
+
+[查看固定样本报告](docs/evidence/07-report.png) · [定位跨天重复](docs/evidence/07-alias.png) · [区分两次超时与一项异常](docs/evidence/07-timeout.png)
+
+**双应用隔离对照、故障复现和模拟性能实验。** [运行方法与实测数据](docs/SYSTEM_TESTS.md) · [学习档案](docs/learning/06-system.md)。在仓库根目录执行 `python deploy/verify_06.py` 可离线复核。实际应用走独立 Python 测试入口，真实模型未验证。
 
 **浏览器固定样本。** 在工作台创建任务、跟踪进度、对比版本并查看脱敏断言。[演示步骤](#浏览器固定样本演示) · [验收记录](docs/VALIDATION.md) · [学习档案](docs/learning/05-web.md)。
 

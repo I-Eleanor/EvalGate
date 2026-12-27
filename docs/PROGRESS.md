@@ -89,3 +89,18 @@
 | Linux CI | 三端构建测试、归档复算、Compose 启动、HTTP、浏览器演示、队列故障与清理通过。实际应用和扩容实验在 Windows 本机执行，CI 只核对其归档 |
 
 无已确认模型预算，未调用真实模型。未验证生产部署、真实费用、Java 自动门禁或线上实际缺陷。07 待在新对话开始。
+
+## 07｜已完成
+
+2026-12-27 · main · 基线 [7abdaf9](https://github.com/I-Eleanor/EvalGate/commit/7abdaf940f83684da5b4ac7d4303eb6d3c56980a) · [逐项验收](ACCEPTANCE.md) · [演示、个人贡献、简历与模拟追问](learning/07-interview.md)。仅更新文档与脱敏证据。
+
+| 验收范围 | 本机实际执行及结果 |
+|---|---|
+| Java | server 下 `.\mvnw.cmd -B -ntp clean verify`，Testcontainers MySQL，12 通过、0 跳过，JAR 构建成功 |
+| Python | engine 下 `uv lock --check`、`uv sync --locked`、`uv run --frozen pytest -q`，50 通过 |
+| Web | web 下 `npm.cmd ci --prefix ../contracts --no-audit`、`npm.cmd ci --no-audit`、`npm.cmd run generate`、`git diff --exit-code -- src/api.gen.ts`、`npm.cmd test`、`npm.cmd run build`，类型一致、11 通过、构建成功 |
+| 双应用 | 根目录 `python deploy/verify_06.py` 复算通过。`engine\.venv\Scripts\python.exe deploy/targets/run.py $lab` 复用已有隔离依赖，10 条与原记录只差耗时。压测与故障数据沿用 06 |
+| 工作台 | `docker version` 可见 Linux Server。新建独立项目后 `docker compose -f deploy/compose.yaml config -q`、`docker compose -f deploy/compose.yaml up -d --build`、`python deploy/smoke.py`、`npm.cmd --prefix web run demo` 通过。另用 API 登记非关键组，Chrome 验证两行差异。4 批共 10 个执行、11 次尝试。对照项目名后 `docker compose -f deploy/compose.yaml down -v --rmi local`，该项目无残留容器或卷，后台引擎保留 |
+| 交付 | 按 PRD 列证据、截图与复现方法。贡献依历史分工，附简历文字与四轮模拟问答。未记录本人独立复验或面试表现 |
+
+07 交付完成。PRD 部分满足，未实现自动发布建议。真实模型、成本与上线效果未验证。本轮开发结束。

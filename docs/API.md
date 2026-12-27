@@ -37,7 +37,7 @@
 | /tasks/{id} | GET | 状态、计划数、完成数、分类计数、traceId 和 verdict |
 | /tasks/{id}/executions | GET | 按 role、state、caseKey 分页过滤 |
 | /executions/{id}/attempts | GET | 历次尝试、断言、预期、实际、脱敏证据和耗时 |
-| /tasks/{id}/report | GET | 版本差异、门禁理由、缺失项、指标与复现配置 |
+| /tasks/{id}/report | GET | 任务摘要与分页配对。门禁结论和理由为空，耗时和断言另查尝试 |
 
 **新建示例**。POST /api/v1/projects/10/tasks，Idempotency-Key 由浏览器在一次提交时生成，超时重试沿用，用户主动再跑时生成新键。
 
