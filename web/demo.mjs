@@ -30,11 +30,14 @@ async function run(candidate, diff, expected) {
     await visible(button('重新确认提交'))
     await page.reload()
     await button('重新确认提交').click()
+  }
+  // A click can finish before the route handler receives Java's replay response.
+  await visible(page.getByText('执行进度', { exact: false }))
+  if (candidate === 'reordered') {
     assert.deepEqual(posts.map(p => p.status), [202, 200])
     assert.ok(posts[0].key && posts[0].key === posts[1].key)
     assert.equal(posts[0].task.taskId, posts[1].task.taskId)
   }
-  await visible(page.getByText('执行进度', { exact: false }))
   const task = posts.at(-1).task
   assert.equal(task.total, 2)
   assert.ok(page.url().endsWith('/tasks/' + task.taskId))

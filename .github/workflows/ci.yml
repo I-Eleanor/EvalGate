@@ -48,10 +48,11 @@ jobs:
           npm run build
       - name: Generate temporary Compose database credentials
         run: |
-          echo "WORKER_TOKEN=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
-          echo "MQ_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
-          echo "DB_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
-          echo "DB_ROOT_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          for name in WORKER_TOKEN MQ_PASSWORD DB_PASSWORD DB_ROOT_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
       - name: Validate Compose and start services
         run: |
           docker compose -f deploy/compose.yaml config -q
