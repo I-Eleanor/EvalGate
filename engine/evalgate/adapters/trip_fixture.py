@@ -9,6 +9,7 @@ FIRST = [{"id": "poi-1", "name": "Harbour"}, {"id": "poi-2", "name": "Museum"}]
 SECOND = [{"id": "poi-3", "name": "Museum"}]
 PLANS = {
     "baseline": [FIRST, SECOND],
+    "reordered": [SECOND, FIRST],
     "alias": [FIRST, [{"id": "poi-1", "name": "Old Port"}]],
     "unique-alias": [FIRST, [{"name": "Old Port"}]],
     "ambiguous": [FIRST, [{"name": "Museum"}]],

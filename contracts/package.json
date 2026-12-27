@@ -1,0 +1,11 @@
+{
+  "name": "evalgate-contracts",
+  "private": true,
+  "scripts": {
+    "generate": "openapi-typescript browser.yaml -o ../web/src/api.gen.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

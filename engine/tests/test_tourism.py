@@ -44,3 +44,10 @@ def test_timeout():
     result = execute("timeout")
     assert result.outcome == "EXECUTION_ERROR" and result.errorCode == "TIMEOUT"
     assert result.evidence["facts"] == {"stage": "plan"}
+
+
+def test_reordered_candidate_has_distinct_plan_without_duplicates():
+    result = execute("reordered")
+    assert result.outcome == "PASS"
+    assert result.evidence["facts"]["visits"] == {"poi-1": [2], "poi-2": [2], "poi-3": [1]}
+    assert result.evidence["fixtureHash"] == execute("baseline").evidence["fixtureHash"]

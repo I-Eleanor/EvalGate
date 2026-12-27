@@ -1,0 +1,328 @@
+openapi: 3.1.0
+info: { title: EvalGate browser API, version: '1.0' }
+servers: [{ url: /api/v1 }]
+paths:
+  /projects:
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: ProjectPage, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPage' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    post:
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NewProject' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Created' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /projects/{project}/versions:
+    parameters:
+      - { name: project, in: path, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: VersionPage, content: { application/json: { schema: { $ref: '#/components/schemas/VersionPage' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    post:
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NewVersion' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Created' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /projects/{project}/suites:
+    parameters:
+      - { name: project, in: path, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: SuitePage, content: { application/json: { schema: { $ref: '#/components/schemas/SuitePage' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    post:
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NewSuite' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Created' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /projects/{project}/tasks:
+    parameters:
+      - { name: project, in: path, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: TaskPage, content: { application/json: { schema: { $ref: '#/components/schemas/TaskPage' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    post:
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateTask' } } }
+      responses:
+        '202': { description: Task, content: { application/json: { schema: { $ref: '#/components/schemas/Task' } } } }
+        '200': { description: Task, content: { application/json: { schema: { $ref: '#/components/schemas/Task' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /tasks/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      responses:
+        '200': { description: Task, content: { application/json: { schema: { $ref: '#/components/schemas/Task' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /tasks/{id}/executions:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/Role' } }
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/State' } }
+        - { name: caseKey, in: query, schema: { type: string } }
+      responses:
+        '200': { description: ExecutionPage, content: { application/json: { schema: { $ref: '#/components/schemas/ExecutionPage' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /tasks/{id}/report:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Report, content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /executions/{id}/attempts:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: AttemptPage, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptPage' } } } }
+        'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+components:
+  schemas:
+    Severity: { type: string, enum: [CRITICAL, NORMAL] }
+    Replay: { type: string, enum: [SAFE, NEVER] }
+    Role: { type: string, enum: [BASELINE, CANDIDATE] }
+    TaskStatus: { type: string, enum: [QUEUED, RUNNING, FINISHED, TIMED_OUT] }
+    State: { type: string, enum: [PENDING, RUNNING, RETRY_WAIT, PASS, BUSINESS_FAIL, EXECUTION_ERROR, MISSING] }
+    Evidence: { type: [object, 'null'], additionalProperties: true }
+    Timing: { type: [object, 'null'], properties: { durationMs: { type: integer } } }
+    Assertions: { type: [array, 'null'], items: { $ref: '#/components/schemas/Assertion' } }
+    Scenarios: { type: array, items: { $ref: '#/components/schemas/Scenario' } }
+    Project:
+      type: object
+      required: [id, code, name, adapterKey]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        adapterKey: { type: string }
+    Version:
+      type: object
+      required: [id, label, targetRef, configSnapshot, fingerprint]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        targetRef: { type: string }
+        configSnapshot: { type: object, additionalProperties: true }
+        fingerprint: { type: string }
+    Suite:
+      type: object
+      required: [id, suiteKey, revision, datasetHash, rulesVersion, caseCount]
+      properties:
+        id: { type: string }
+        suiteKey: { type: string }
+        revision: { type: integer }
+        datasetHash: { type: string }
+        rulesVersion: { type: string }
+        caseCount: { type: integer }
+    Scenario:
+      type: object
+      required: [caseKey, input, expected, severity, fixtureRef, replayPolicy]
+      properties:
+        caseKey: { type: string }
+        input: { type: object, additionalProperties: true }
+        expected: { type: object, additionalProperties: true }
+        severity: { $ref: '#/components/schemas/Severity' }
+        fixtureRef: { type: string }
+        replayPolicy: { $ref: '#/components/schemas/Replay' }
+    CreateTask:
+      type: object
+      required: [baselineId, candidateId, suiteVersionId, repetitions]
+      properties:
+        baselineId: { type: string }
+        candidateId: { type: string }
+        suiteVersionId: { type: string }
+        repetitions: { type: integer }
+    Task:
+      type: object
+      required: [taskId, projectId, baselineId, candidateId, suiteVersionId, repetitions, status, total, completed, passed, businessFailed, executionErrors, missing, pending, running, traceId, gatePolicy, verdict, reasons, createdAt, deadlineAt]
+      properties:
+        taskId: { type: string }
+        projectId: { type: string }
+        baselineId: { type: string }
+        candidateId: { type: string }
+        suiteVersionId: { type: string }
+        repetitions: { type: integer }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+        total: { type: integer }
+        completed: { type: integer }
+        passed: { type: integer }
+        businessFailed: { type: integer }
+        executionErrors: { type: integer }
+        missing: { type: integer }
+        pending: { type: integer }
+        running: { type: integer }
+        traceId: { type: string }
+        gatePolicy: { type: string }
+        verdict: { type: [string, 'null'] }
+        reasons: {}
+        createdAt: { type: string }
+        deadlineAt: { type: string }
+    Pair:
+      type: object
+      required: [baselineExecutionId, candidateExecutionId, caseKey, severity, repeatNo, baselineState, candidateState, fixtureRef, replayPolicy]
+      properties:
+        baselineExecutionId: { type: string }
+        candidateExecutionId: { type: string }
+        caseKey: { type: string }
+        severity: { $ref: '#/components/schemas/Severity' }
+        repeatNo: { type: integer }
+        baselineState: { $ref: '#/components/schemas/State' }
+        candidateState: { $ref: '#/components/schemas/State' }
+        fixtureRef: { type: string }
+        replayPolicy: { $ref: '#/components/schemas/Replay' }
+    Execution:
+      type: object
+      required: [executionId, role, caseKey, severity, repeatNo, state, finalAttemptId, appVersionId]
+      properties:
+        executionId: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        caseKey: { type: string }
+        severity: { $ref: '#/components/schemas/Severity' }
+        repeatNo: { type: integer }
+        state: { $ref: '#/components/schemas/State' }
+        finalAttemptId: { type: [string, 'null'] }
+        appVersionId: { type: string }
+    Assertion:
+      type: object
+      required: [rule, expected, actual, passed]
+      properties:
+        rule: { type: string }
+        expected: {}
+        actual: {}
+        passed: { type: boolean }
+    Attempt:
+      type: object
+      required: [attemptId, attemptNo, workerId, status, startedAt, finishedAt, errorCode, outcome, expected, assertions, evidence, timings, cost, currency]
+      properties:
+        attemptId: { type: string }
+        attemptNo: { type: integer }
+        workerId: { type: string }
+        status: { type: string }
+        startedAt: { type: string }
+        finishedAt: { type: [string, 'null'] }
+        errorCode: { type: [string, 'null'] }
+        outcome: { type: [string, 'null'] }
+        expected: { type: object, additionalProperties: true }
+        assertions: { $ref: '#/components/schemas/Assertions' }
+        evidence: { $ref: '#/components/schemas/Evidence' }
+        timings: { $ref: '#/components/schemas/Timing' }
+        cost: { type: [string, 'null'] }
+        currency: { type: [string, 'null'] }
+    Created:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+    Problem:
+      type: object
+      required: [code, message, traceId, retryable]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        retryable: { type: boolean }
+    Report:
+      type: object
+      required: [task, pairs]
+      properties:
+        task: { $ref: '#/components/schemas/Task' }
+        pairs: { $ref: '#/components/schemas/PairPage' }
+    NewProject:
+      type: object
+      required: [code, name, adapterKey]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        adapterKey: { type: string }
+    NewVersion:
+      type: object
+      required: [label, targetRef, configSnapshot]
+      properties:
+        label: { type: string }
+        targetRef: { type: string }
+        configSnapshot: { type: object, additionalProperties: true }
+    NewSuite:
+      type: object
+      required: [suiteKey, revision, rulesVersion, cases]
+      properties:
+        suiteKey: { type: string }
+        revision: { type: integer }
+        rulesVersion: { type: string }
+        cases: { $ref: '#/components/schemas/Scenarios' }
+    ProjectPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        nextCursor: { type: [string, 'null'] }
+    VersionPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Version' } }
+        nextCursor: { type: [string, 'null'] }
+    SuitePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Suite' } }
+        nextCursor: { type: [string, 'null'] }
+    TaskPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Task' } }
+        nextCursor: { type: [string, 'null'] }
+    ExecutionPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Execution' } }
+        nextCursor: { type: [string, 'null'] }
+    AttemptPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Attempt' } }
+        nextCursor: { type: [string, 'null'] }
+    PairPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Pair' } }
+        nextCursor: { type: [string, 'null'] }
