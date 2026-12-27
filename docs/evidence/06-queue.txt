@@ -1,0 +1,17 @@
+broker resume to observed terminal ms 19 18985
+{"traceId": "c9c395388ae94bc7be5b09e960c25815", "reasons": null, "pending": 0, "completed": 2, "baselineId": "7", "repetitions": 1, "running": 0, "createdAt": "2026-12-27T11:31:39.301000Z", "total": 2, "suiteVersionId": "6", "gatePolicy": "v1", "verdict": null, "executionErrors": 0, "missing": 0, "passed": 1, "candidateId": "8", "deadlineAt": "2026-12-27T12:01:39.301000Z", "businessFailed": 1, "projectId": "3", "taskId": "19", "status": "FINISHED"}
+727 PASS ['728']
+728 BUSINESS_FAIL ['729']
+broker resume to observed terminal ms 20 33235
+{"traceId": "9ac789321f4148e0a092c55f2d69718d", "reasons": null, "pending": 0, "completed": 2, "baselineId": "7", "repetitions": 1, "running": 0, "createdAt": "2026-12-27T11:31:39.332000Z", "total": 2, "suiteVersionId": "6", "gatePolicy": "v1", "verdict": null, "executionErrors": 1, "missing": 0, "passed": 1, "candidateId": "9", "deadlineAt": "2026-12-27T12:01:39.332000Z", "businessFailed": 0, "projectId": "3", "taskId": "20", "status": "FINISHED"}
+729 PASS ['730']
+730 EXECUTION_ERROR ['731', '732']
+interrupt saved 1443
+worker resume to observed terminal ms 21 11906
+saved 21 ['REPORTED', 'REPORTED']
+interrupt committed 1446
+worker resume to observed terminal ms 22 8875
+committed 22 ['REPORTED', 'REPORTED']
+interrupt executing 1449
+worker resume to observed terminal ms 23 70859
+executing 23 ['EXPIRED', 'REPORTED', 'REPORTED']

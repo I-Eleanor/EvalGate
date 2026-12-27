@@ -32,6 +32,8 @@ jobs:
           python -m pip install uv==0.14.0
           uv sync --locked
           uv run --frozen pytest -q
+      - name: Check archived system experiments
+        run: python deploy/verify_06.py
       - uses: actions/setup-node@v6
         with:
           node-version: '24'

@@ -41,6 +41,7 @@ def run():
             assert all(api("/tasks/"+task)["pending"] == 2 for task in tasks)
     finally:
         if interrupt:
+            recovery_start = time.monotonic()
             subprocess.run(COMPOSE + ["start", "rabbit"], check=True)
     for task, outcome, count in zip(tasks, ["BUSINESS_FAIL", "EXECUTION_ERROR"], [1, 2]):
         path = "/tasks/" + task
@@ -49,6 +50,8 @@ def run():
             if summary["status"] == "FINISHED":
                 break
             time.sleep(1)
+        if interrupt:
+            print("broker resume to observed terminal ms", task, round((time.monotonic()-recovery_start)*1000))
         print(json.dumps(summary), flush=True)
         assert summary["status"] == "FINISHED" and summary["completed"] == summary["total"] == 2
         assert summary["passed"] == 1
@@ -74,6 +77,7 @@ def run():
                                                       "/app/.venv/bin/python", "-", point], input=fault)
                 assert process.returncode == 17, process.returncode
             finally:
+                recovery_start = time.monotonic()
                 subprocess.run(COMPOSE + ["start", "worker"], check=True)
             for _ in range(100):
                 summary = api("/tasks/"+task)
@@ -81,6 +85,7 @@ def run():
                     break
                 time.sleep(1)
             assert summary["status"] == "FINISHED" and summary["passed"] == summary["businessFailed"] == 1, summary
+            print("worker resume to observed terminal ms", task, round((time.monotonic()-recovery_start)*1000))
             attempts = [a["status"] for e in api("/tasks/"+task+"/executions")["items"]
                         for a in api("/executions/"+e["executionId"]+"/attempts")["items"]]
             subprocess.run(COMPOSE + ["exec", "-T", "worker", "/app/.venv/bin/python", "-c",

@@ -1,0 +1,40 @@
+# Test only. The default worker must be stopped before any of these consumers start.
+x-env: &env
+  WORKER_TOKEN: ${WORKER_TOKEN:?}
+  JOURNAL: /journal/results.db
+  JAVA_URL: http://server:8080
+  MQ_HOST: rabbit
+  MQ_PASSWORD: ${MQ_PASSWORD:?}
+x-consumer: &consumer
+  image: ${COMPOSE_PROJECT_NAME:?}-worker
+  command: ["/app/.venv/bin/python", "/app/bench_worker.py"]
+
+services:
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+  upstream:
+    image: ${COMPOSE_PROJECT_NAME:?}-worker
+    command: ["/app/.venv/bin/python", "/app/upstream.py"]
+    volumes: ["./upstream.py:/app/upstream.py:ro"]
+  bench1:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: bench1}
+    volumes: ["bench1:/journal", "./bench_worker.py:/app/bench_worker.py:ro"]
+  bench2:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: bench2}
+    volumes: ["bench2:/journal", "./bench_worker.py:/app/bench_worker.py:ro"]
+  bench3:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: bench3}
+    volumes: ["bench3:/journal", "./bench_worker.py:/app/bench_worker.py:ro"]
+  bench4:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: bench4}
+    volumes: ["bench4:/journal", "./bench_worker.py:/app/bench_worker.py:ro"]
+
+volumes:
+  bench1:
+  bench2:
+  bench3:
+  bench4:
