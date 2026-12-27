@@ -73,3 +73,19 @@
 | 浏览器 | Chrome 通过 nginx 与 Java、MySQL、RabbitMQ、Worker 联调。同键确认 202 → 200，三批任务分别为均通过、新增业务失败、执行异常。断言实际值及历史尝试见[脱敏记录](evidence/05.txt) |
 
 [演示步骤](../README.md#浏览器固定样本演示) · [验证](VALIDATION.md) · [学习档案](learning/05-web.md) · [交接](HANDOFF.md)。未调用真实模型，未接入实际应用、正式部署或压测。06 待开始。
+
+## 06｜已完成
+
+2026-12-27 · main · 基线 89e6814。系统测试、部署与性能。
+
+[实验提交 f0bd7e9](https://github.com/I-Eleanor/EvalGate/commit/f0bd7e9e312c602695164d1306f00aaf067e72e6) · [Actions 52102705248](https://github.com/I-Eleanor/EvalGate/actions/runs/52102705248) · [逐项结果、版本、口径和复现命令](SYSTEM_TESTS.md) · [学习档案](learning/06-system.md)。
+
+| 范围 | 实际验收 |
+|---|---|
+| 本机 | Desktop 备份失效套接字后启动，普通重启复发，本机辅助脚本重启与容器 Java 检查通过。Hub 分类接口 502。未重置数据。server 下 mvnw.cmd -B -ntp clean verify 12 通过。engine 下 uv lock --check、uv sync --locked、uv run --frozen pytest -q 50 通过。Web 与协议 npm ci、generate、类型比对、11 项测试和构建通过 |
+| 两次部署 | 两组新凭证和项目，Compose config -q、up -d --build、python deploy/smoke.py 通过。第一套 Chrome 三批演示与队列故障注入通过，第二套锁定摘要后普通队列脚本通过。核对后 down -v 仅清理本次资源，保留 Desktop 后台 |
+| 应用接入 | 两个固定提交各独立环境，原测试 10、94 通过。deploy/targets/prepare.py 和 run.py 从新目录复跑，[10 条证据](evidence/06-apps.jsonl)去除耗时逐条一致。只读核验发现注入的关联错误，实体核验发现原逻辑遗漏的别名重复 |
+| 故障与性能 | python deploy/benchmark.py 与 python deploy/queue_smoke.py --interrupt-broker --crash 通过。主项目 736 个最终结果，0 缺失。固定模拟延迟下 1/2/4 实例三轮吞吐中位数 8.19/15.39/26.27 项每秒。Redis 限流后 429 从 25/32 降至 0/32。python deploy/verify_06.py 归档复核通过 |
+| Linux CI | 三端构建测试、归档复算、Compose 启动、HTTP、浏览器演示、队列故障与清理通过。实际应用和扩容实验在 Windows 本机执行，CI 只核对其归档 |
+
+无已确认模型预算，未调用真实模型。未验证生产部署、真实费用、Java 自动门禁或线上实际缺陷。07 待在新对话开始。

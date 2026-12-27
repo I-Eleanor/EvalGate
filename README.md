@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml/badge.svg)](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml)
 
-用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批离线适配示例，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
+用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**会话 05 已提供浏览器工作台。** 在工作台创建任务、跟踪进度、对比版本并查看脱敏断言。[演示步骤](#浏览器固定样本演示) · [验收记录](docs/VALIDATION.md) · [学习档案](docs/learning/05-web.md)。
+**会话 06 已完成双应用隔离对照、故障复现和模拟性能实验。** [运行方法与实测数据](docs/SYSTEM_TESTS.md) · [学习档案](docs/learning/06-system.md)。在仓库根目录执行 `python deploy/verify_06.py` 可离线复核。实际应用走独立 Python 测试入口，真实模型未验证。
+
+**浏览器固定样本。** 在工作台创建任务、跟踪进度、对比版本并查看脱敏断言。[演示步骤](#浏览器固定样本演示) · [验收记录](docs/VALIDATION.md) · [学习档案](docs/learning/05-web.md)。
 
 Java 写 MySQL 发件箱，经 RabbitMQ 下发单场景，独立 Python Worker 认领、评测、暂存并回传。Java 负责重试和终态汇总。默认 Compose 启用调度，单独运行 JAR 默认只规划任务。报告可查询配对结果，门禁和真实费用仍未计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
 
@@ -71,7 +73,7 @@ python deploy/smoke.py
 # 保持服务运行，按下一节完成演示。完成后再运行 down。
 ```
 
-[GitHub Actions](.github/workflows/ci.yml) 在 main 推送及 PR 时执行三端验证、容器启动、HTTP 检查、浏览器演示和队列回归。仅运行 `config -q` 不能证明容器已启动。
+[GitHub Actions](.github/workflows/ci.yml) 在 main 推送及 PR 时执行三端验证、容器启动、HTTP 检查、浏览器演示和队列回归。仅运行 `config -q` 不能证明容器已启动。06 按实测摘要锁定镜像，压测专用覆盖文件不随默认 Compose 启动。多实例请使用[系统实验说明](docs/SYSTEM_TESTS.md)。
 
 ## 浏览器固定样本演示
 

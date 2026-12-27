@@ -67,3 +67,9 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 - [API 客户端](../web/src/api.ts) 使用同源 fetch。React Router 将项目、任务、差异筛选和证据配对放在散列路由，刷新直达详情无需服务器回退。TanStack Query 管理请求与缓存。Ant Design 表格和详情按需加载。
 - [任务页](../web/src/Detail.tsx) 仅在 Java 返回终态后获取报告，按服务器给出的配对比较。展开证据后才取该场景的执行记录和两侧尝试，用 finalAttemptId 标识最终结果。页面不推导门禁，不保存回调令牌。
 - 协议工具独立锁定在 contracts 中。openapi-typescript 7 使用 TypeScript 5 生成类型，web 继续用 TypeScript 7 检查与构建。CI 重生成后比对 Git 差异。
+
+## 06 实验边界
+
+[双应用测试运行器](../deploy/targets/run.py)调用同一个 evaluate 和两套独立断言，通过私有管道与单次执行专属的测试端通信。仅应用侧测试驱动导入各自固定提交中的代码。智扫通用只读连接独立核验临时工单库，旅游助手同时观察原始和结构解析后的草案。应用代码及虚拟环境不进入引擎镜像。没有新增平台数据库表、公开 API 或任意地址解析。
+
+[实验 Compose](../deploy/bench.yaml)复用构建好的 Worker 镜像，测试进程各自挂载只读入口与专属 journal 卷。替换默认消费者期间只提交固定探针。模拟上游和 Redis 仅容器网络可达。恢复默认消费者后才做单实例崩溃测试。见[运行记录与局限](SYSTEM_TESTS.md)。

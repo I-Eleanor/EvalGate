@@ -1,18 +1,19 @@
-# 会话 05 已完成｜请新开对话进入会话 06
+# 会话 06 已完成｜请新开对话进入会话 07
 
-2026-12-27 · [I-Eleanor/EvalGate](https://github.com/I-Eleanor/EvalGate) · main · 实现 19a07e0 · 验收代码 b416fce · 05 归档提交紧随其后。先核对 git status -sb、git log -1 与远程 main。06 待开始，原对话不得执行。
+2026-12-27 · [I-Eleanor/EvalGate](https://github.com/I-Eleanor/EvalGate) · main · 基线 89e6814 · [实验与数据 f0bd7e9](https://github.com/I-Eleanor/EvalGate/commit/f0bd7e9e312c602695164d1306f00aaf067e72e6)。归档提交紧随其后，执行 git status -sb、git log -1 与 git ls-remote origin refs/heads/main 核对。07 待开始，原对话不得进入。
 
-## 交付与实际结果
+## 已交付与可复现范围
 
-- [启动和演示](../README.md#浏览器固定样本演示) · [浏览器接口](API.md) · [学习档案](learning/05-web.md)。React 工作台支持固定样本载入、提交与丢响应后同键确认、任务进度、历史、按场景及重复号配对、失败断言和脱敏证据。浏览器只访问 Java 公开 API。
-- [Actions 52046082444](https://github.com/I-Eleanor/EvalGate/actions/runs/52046082444) 通过。[日志摘录](evidence/05.txt)记录 Java 12 项、Python 49 项、Web 11 项、容器健康检查、Chrome 三批任务及队列回归。正常候选两项通过。alias 候选在第 1、2 天重复 poi-1。timeout 候选尝试两次，计一项执行异常。三批均为受控替身。无实际应用缺陷结论。
-- [风险与排查](KNOWN_ISSUES.md)。本机 Docker Desktop 初始化套接字失败，未重置，完整容器联调在 Linux CI 运行。本机用临时接口替身验证 Chrome。Java 扫描可能滞后一个周期。门禁未计算，真实费用未知。未验证实际应用、模型、正式部署或性能。
-- 本地工程上一级 EvalGate-HANDOFF.local.md 仅供本地读取，禁止提交、打包或公开。后续交接保留此提示。AI 主导，用户参与关键逻辑阅读、故障排查和验收。
+- [系统实验](SYSTEM_TESTS.md) · [阶段记录](PROGRESS.md) · [学习档案](learning/06-system.md) · [Actions 52102705248](https://github.com/I-Eleanor/EvalGate/actions/runs/52102705248)。根目录 `python deploy/verify_06.py` 可复核归档，实际重跑依赖见实验页。Java 12、Python 50、Web 11 项通过。Windows 两个新 Compose 项目分别启动验证，完成后各自清理，未重置 Docker。
+- [实际应用隔离对照](evidence/06-apps.jsonl)。智扫通 695d69d 工单路由与只读库观察，原重放测试遗漏注入的关联损坏。旅游助手 cdeb266 实际工作流接受模拟别名重复草案，独立判断 poi-1 在第 1、2 天重复。原相关测试分别 10、94 项通过。两套全新实验环境各 10 条，除耗时外一致。同提交下改变受控条件，应用级测试入口与默认队列分离。
+- [队列故障](evidence/06-queue.txt) · [性能](evidence/06-bench.jsonl)。首套 23 批共 736 项，各有独立最终尝试。1/2/4 实例固定 200 ms 模拟等待，吞吐中位数 8.19/15.39/26.27 项每秒。模拟共享上游 429 从 25/32 到 0/32，限流需要等待。不能推算真实模型或生产环境容量。
+- [风险](KNOWN_ISSUES.md)。本机引擎已恢复，优先用 docker version，勿反复启动 Desktop 打扰用户。Hub 分类接口曾报 502，镜像拉取成功。若引擎离线且界面已退出，原机仓库上一级 Start-EvalGateDocker.ps1 有备份旧套接字后重启的本地处理方法。应用脚本和 Compose 凭证分离。原机上一级 EvalGate-HANDOFF.local.md 仅本地读取，禁止提交、打包或公开。
+- 真实模型缺已确认预算，未调用。Java 门禁、费用、生产权限、线上缺陷、真实应用在浏览器中端到端运行均未验证。别把模拟指标、人工研判或 AI 操作说成用户亲自完成。
 
-## 06 待开始，须新开对话
+## 07 待开始，必须换对话
 
-范围以[路线图](ROADMAP.md)和[验证计划](VALIDATION.md)为准。验证 Compose 可复现启动、两个真实应用隔离接入、版本与样本基线、故障复现及性能数据。真实模型另列实验，先核对访问权限、预算、隔离和日志脱敏。禁止使用生产数据、公开凭证、把固定样本当真实缺陷或把未跑过的实验写成成果。按路线图出示实际记录、同步和交接后停止，禁止进入 07。依赖不足明确记录受阻与恢复条件。
+按[路线图](ROADMAP.md)和 [PRD](PRD.md) 逐项出示证据、演示、划清贡献、完成简历描述和模拟追问。缺项如实记录，不自动增加实现范围，不调用无预算模型或处理生产数据。按 AGENTS.md 交付验收证据与遗留问题，完成后项目停止，不扩展阶段。
 
 ## 新对话开场白
 
-> 继续开发 I-Eleanor/EvalGate，会话 06「系统测试、部署与性能」。本地目录 D:\codex\internship\EvalGate-work。请先读 AGENTS.md、README.md、docs/HANDOFF.md、PROGRESS.md、ROADMAP.md、KNOWN_ISSUES.md、全部架构设计文档和上一级 EvalGate-HANDOFF.local.md（仅本地读取），核对 main 的 05 归档提交。沿用 D01–D16，由你主导，简述重要取舍。按路线图验证 Compose 可复现启动、两个实际应用的隔离接入、基线对照、故障复现与性能数据。先核对凭证、预算和隔离条件，真实模型与模拟结果分开记录，未验证项如实标明。实际运行测试，同步 GitHub，更新交接文档、学习档案和项目进度。只做本阶段，完成后停下并提醒我更换对话，禁止自动进入会话 07。
+> 继续 I-Eleanor/EvalGate，会话 07「项目验收与面试」。本地目录 D:\codex\internship\EvalGate-work，main 分支，06 实验提交 f0bd7e9，先用 git status -sb、git log -1 和远程 main 核对其后的 06 归档版本。先读 AGENTS.md、README.md、docs/HANDOFF.md、PROGRESS.md、ROADMAP.md、KNOWN_ISSUES.md、全部设计文档、SYSTEM_TESTS.md、学习档案和上一级 EvalGate-HANDOFF.local.md（仅本地读取）。沿用 D01–D16，由你主导，对照 PRD 逐项出示证据，完成演示、个人贡献说明、简历描述和模拟追问。区分实际应用、受控故障、模拟性能与未验证的真实模型、自动门禁及成本。不要虚构上线或个人贡献。优先复用运行中的 Docker 后台引擎，避免弹窗。更新验收记录和交接，同步 GitHub。只做本阶段，完成后停下并提醒我如需其他工作请更换对话，本轮开发结束，不自动扩展需求。
