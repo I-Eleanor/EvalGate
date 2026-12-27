@@ -122,3 +122,17 @@ sequenceDiagram
 [最终代码复验](https://github.com/I-Eleanor/EvalGate/actions/runs/51969993572) 和[日志摘录](evidence/04.txt)覆盖上述流程。落盘中断组额外向 RabbitMQ 投递同一消息和一条非法消息，尝试总数仍为 2，死信队列就绪消息数为 1。三组重启后均断言 SQLite 待回传行数为 0。
 
 观察范围是平台内尝试和结果。没有向外部应用建单或调用模型，不能推断外部副作用次数、费用或真实业务检出率。
+
+### 05 浏览器与固定样本联调
+
+[代码 b416fce](https://github.com/I-Eleanor/EvalGate/commit/b416fce) · [Actions 52046082444](https://github.com/I-Eleanor/EvalGate/actions/runs/52046082444) · [脱敏日志](evidence/05.txt) · [复现命令](../README.md#浏览器固定样本演示)。Ubuntu 隔离运行，Chrome、nginx、JDK 21、MySQL 8.4、RabbitMQ 4、Python 3.12，单 Worker 并发和预取各 2。固定项目 eg-trip-v1、目标 fixture、基线 baseline、itinerary v1、场景 two-days、map-v1、规则 r1，每版一次。05 新增 reordered，夹具内容及指纹随之变化，03 证据保留当时提交的原值。
+
+| 任务 | 操作与核对 | 实测 |
+|---|---|---|
+| 1 | 选择 reordered，首次 POST 已提交后在浏览器丢弃响应。刷新后沿用相同参数和键确认 | 202 后返回 200 且 taskId 相同。计划 2，均通过，候选 3 条断言全通过 |
+| 2 | 选择 alias，在报告定位新增失败并展开候选证据 | 通过 1，业务失败 1。候选最终尝试 #4 的 cross_day_duplicates 预期 []，实际 poi-1 出现在第 1 和第 2 天。facts.visits 独立列出这两天 |
+| 3 | 窄屏选择 timeout，核对两次尝试 | 通过 1，执行异常 1，配对无法比较。#6 历史与 #7 最终结果都为 TIMEOUT，计划仍为 2 |
+
+[浏览器脚本](../web/demo.mjs)逐批检查终态读数、停止轮询、门禁未计算、费用未知、证据内容和页面宽度。四次 POST 返回三个任务。首轮自动化在重新确认按钮点击后立即读响应列表，Java 已返回 200，但脚本只捕获到 202。改为等待进度页出现后再断言。另在本机临时接口替身上延迟重放响应复测。Linux CI 的完整链路结果以上表为准。
+
+本轮只检查固定样本的差异展示和可追溯性。没有验证真实应用缺陷、门禁判定、成本、资源占用或并发性能。

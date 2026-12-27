@@ -1,4 +1,4 @@
-# 通信协议 v1｜04 联调版
+# 通信协议 v1｜05 浏览器联调版
 
 01 运行范围仅含 Java `GET /actuator/health` 和 FastAPI `GET /health`，健康契约为 HTTP 200 和 `{"status":"UP"}`。下述业务协议以后续阶段实现与契约测试为准。
 
@@ -22,7 +22,7 @@
 
 每版 1–500 个场景，severity 取 CRITICAL 或 NORMAL，replayPolicy 取 SAFE 或 NEVER。任务按两个角色 × 场景数 × repetitions 展开，最多 10,000 个执行单元。截止时间默认 30 分钟，02 不主动调度或超时收尾。摘要返回 total、completed、passed、businessFailed、executionErrors、missing、pending、running。completed 含所有终态，missing 单列，不能当作通过。
 
-报告路径只读已保存的信息。运行中返回 409 REPORT_NOT_READY，终态返回 task 与分页 pairs，按场景和重复号列出两侧状态、执行 ID、夹具引用和严重性。可由 ID 回查版本、场景和尝试详情。尚未计算门禁、汇总成本或生成发布建议，verdict 和 reasons 可为空。04 已实现内部回调与消息，浏览器轮询待开始。
+报告路径只读已保存的信息。运行中返回 409 REPORT_NOT_READY，终态返回 task 与分页 pairs，按场景和重复号列出两侧状态、执行 ID、夹具引用和严重性。可由 ID 回查版本、场景和尝试详情。尚未计算门禁、汇总成本或生成发布建议，verdict 和 reasons 可为空。04 已实现内部回调与消息，05 已接入浏览器轮询。
 
 ## 浏览器 → Java
 
@@ -96,3 +96,11 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 - 认领传 UUID claimId。CLAIMED 响应包括 attemptId、serverTime、leaseUntil、deadlineAt、isolationId、traceId、adapterKey、caseKey、version（版本 label）、targetRef、configSnapshot、fixtureRef、inputs、expected、rulesVersion、replayPolicy。只解析 targetRef=fixture。重试同一请求复用 claimId。SKIP 与 BUSY 均确认本次投递，租约由 Java 扫描。
 - 心跳返回 RUNNING。GET 返回 RUNNING、STALE 或 REPORTED，最后一种含 payloadHash。恢复时由 Java 对重复 PUT 计算规范化摘要，SQLite 摘要只检查本地字节完整性。成功的 PUT 响应含字符串 attemptId。usage 目前只能为 null。durationMs 非负，成功或业务失败要求非空断言且 passed 与结论一致，异常要求 errorCode。断言和证据合计最多 64 KiB。
 - 04 实际回传仅对网络失败、408、429、500、502、503、504 退避，最多 5 次。支持秒数形式的 Retry-After，超过 15 秒停止本轮。401/403 停止消费，保留本地记录。超时或拒收时见[恢复步骤](KNOWN_ISSUES.md)。
+
+## 05 浏览器实际使用范围
+
+[OpenAPI 子集](../contracts/browser.yaml) 覆盖样本登记、目录、任务、执行、报告和尝试，未覆盖未用的场景列表及内部路由。以 Java 为状态源。ID 及 cursor 保持十进制字符串。报告返回 `{task, pairs: {items, nextCursor}}`。按每页 100 条读取至末页，配对数乘二须等于原始计划数。只给状态差异，执行异常或缺失显示无法比较。耗时在单次尝试的 `timings.durationMs`，0 与未知分开显示。
+
+浏览器在当前标签页的 sessionStorage 保存一份待确认任务的项目、请求参数与 UUID。无有效响应时刷新可用相同参数确认，成功后清除。明确的 400、404、409、422 返回表单。主动创建新任务使用新键。目录登记按 code、label 和套件版本逐步补齐，不参与任务幂等。
+
+前台每 2 秒取摘要，隐藏时暂停，恢复可见后刷新。请求在途时停计时。暂时错误保留读数并退避，最长 15 秒。Retry-After 超过 15 秒时暂停自动轮询，等建议时间后手动刷新。非暂时错误需人工处理。仅 FINISHED、TIMED_OUT 开始读取报告。差异和配对链接形如 `/#/tasks/2?pair=3`，pair 值为该配对的基线 executionId。

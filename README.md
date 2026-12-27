@@ -4,7 +4,9 @@
 
 用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批离线适配示例，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**会话 04 已接通固定样本。** Java 写 MySQL 发件箱，经 RabbitMQ 下发单场景，独立 Python Worker 认领、评测、暂存并回传。Java 负责重试和终态汇总。默认 Compose 启用调度，单独运行 JAR 默认只规划任务。报告可查询配对结果，门禁和真实费用仍未计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
+**会话 05 已提供浏览器工作台。** 在工作台创建任务、跟踪进度、对比版本并查看脱敏断言。[演示步骤](#浏览器固定样本演示) · [验收记录](docs/VALIDATION.md) · [学习档案](docs/learning/05-web.md)。
+
+Java 写 MySQL 发件箱，经 RabbitMQ 下发单场景，独立 Python Worker 认领、评测、暂存并回传。Java 负责重试和终态汇总。默认 Compose 启用调度，单独运行 JAR 默认只规划任务。报告可查询配对结果，门禁和真实费用仍未计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
 
 ## 单独复现离线评测
 
@@ -53,9 +55,9 @@ Java 需另备隔离 MySQL 8.4 数据库，设置 DB_URL、DB_USER、DB_PASSWORD
 |---|---|---|
 | Java | `java -jar server/target/evalgate.jar` | [Actuator](http://127.0.0.1:8080/actuator/health) |
 | Python | `uv run --directory engine --frozen uvicorn evalgate.api:app --host 127.0.0.1 --port 8000` | [FastAPI](http://127.0.0.1:8000/health) |
-| Web | `npm.cmd --prefix web run dev` | [React 预览](http://127.0.0.1:5173) |
+| Web | `npm.cmd --prefix web run dev` | [评测工作台](http://127.0.0.1:5173) |
 
-两个端点均应返回 HTTP 200 与 `{"status":"UP"}`。在第四个终端运行 `python deploy/smoke.py` 检查两个响应和 HTML 入口。若 5173 已占用，前端命令末尾加 `-- --port 5174`，检查终端设置 `$env:WEB_PORT='5174'`。各终端按 Ctrl+C 结束。
+两个端点均应返回 HTTP 200 与 `{"status":"UP"}`。Vite 将 `/api/v1/` 转发至本机 `JAVA_PORT`（默认 8080）。此模式未启调度，完整演示使用下一节 Compose。在第四个终端运行 `python deploy/smoke.py` 检查两个响应和 HTML 入口。若 5173 已占用，前端命令末尾加 `-- --port 5174`，检查终端设置 `$env:WEB_PORT='5174'`。各终端按 Ctrl+C 结束。
 
 ## 启动方式二 · Docker Compose
 
@@ -66,10 +68,33 @@ Java 需另备隔离 MySQL 8.4 数据库，设置 DB_URL、DB_USER、DB_PASSWORD
 ```powershell
 docker compose -f deploy/compose.yaml up -d --build
 python deploy/smoke.py
+# 保持服务运行，按下一节完成演示。完成后再运行 down。
+```
+
+[GitHub Actions](.github/workflows/ci.yml) 在 main 推送及 PR 时执行三端验证、容器启动、HTTP 检查、浏览器演示和队列回归。仅运行 `config -q` 不能证明容器已启动。
+
+## 浏览器固定样本演示
+
+在全新隔离环境中启动上面的完整 Compose，打开 [工作台](http://127.0.0.1:5173/)（自定义端口请替换 5173）。只有手动载入时才写入样本目录。页面只访问 Java 的公开接口。所有版本都是内存替身，不访问真实项目或模型。
+
+1. 点「载入固定样本」。选项目 `eg-trip-v1`、基线 `baseline`、用例集 `itinerary` v1，重复次数 1。每批共 2 个执行单元。选择下表中的候选并点「创建任务」。
+2. 在进度页查看通过、业务失败、执行异常和缺失。即使已完成 2/2，仍可能需要等一次服务端汇总。任务结束后自动显示版本对比。门禁未计算，费用未知。
+3. 在 `two-days` 行点「查看证据」，核对两侧的最终尝试、断言和事实。展开「任务追踪与复现配置」可查快照。返回工作台切换候选，或从历史打开已有任务。
+
+| 候选 | 可观察结果 |
+|---|---|
+| `reordered` | 调换两天的安排，两个版本均通过 |
+| `alias` | 仅候选业务失败。规则 `cross_day_duplicates` 预期空数组，实际 `poi-1` 出现在第 1、2 天 |
+| `timeout` | 候选两次 TIMEOUT，执行异常只计 1 项。配对无法比较 |
+
+自动演示需要 Google Chrome。Windows 默认使用本机指定的 Chrome 路径，其他安装位置可设置 `CHROME_PATH`。以下命令在根目录运行，写入三批任务。脚本用独立无头窗口并模拟一次 POST 响应丢失，刷新后以同键确认。仅在隔离测试项目中运行。
+
+```powershell
+npm.cmd --prefix web run demo
 docker compose -f deploy/compose.yaml down
 ```
 
-[GitHub Actions](.github/workflows/ci.yml) 在 main 推送及 PR 时执行三端验证、容器启动和 HTTP 检查。仅运行 `config -q` 不能证明容器已启动。
+修改浏览器协议时运行 `npm.cmd ci --prefix contracts` 和 `npm.cmd --prefix web run generate`，一并提交 [OpenAPI](contracts/browser.yaml) 与 [生成类型](web/src/api.gen.ts)。普通前端构建直接使用已提交的类型。
 
 ## 单独验证队列闭环
 

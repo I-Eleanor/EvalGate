@@ -60,3 +60,16 @@
 | 消息与恢复 | `docker compose -f deploy/compose.yaml up -d --build` 后运行 `python deploy/queue_smoke.py --interrupt-broker --crash`。停队列提交、恢复补发、重复投递、死信、技术重试、三处进程中断与卷清理均通过。冲突和迟到由 Java 数据库测试验证 |
 
 [验收明细](VALIDATION.md) · [学习档案](learning/04-queue.md) · [交接](HANDOFF.md)。仅验证固定样本，未接入真实应用和模型，未做 Redis 限流实验或正式压测。05 待开始。
+
+## 05｜已完成
+
+2026-12-27 · main · 基线 8bd5ee0 · [前端 19a07e0](https://github.com/I-Eleanor/EvalGate/commit/19a07e0) · [联调修正 b416fce](https://github.com/I-Eleanor/EvalGate/commit/b416fce) · [Actions 52046082444](https://github.com/I-Eleanor/EvalGate/actions/runs/52046082444) 成功。
+
+| 验收 | 实际命令和结果 |
+|---|---|
+| 构建与协议 | web 下 `npm ci --prefix ../contracts`、`npm ci`、`npm run generate`、`git diff --exit-code -- src/api.gen.ts`、`npm test`、`npm run build`、`npm ls --depth=0` 成功。类型无漂移，11 项全过 |
+| Windows | engine 下 `uv lock --check`、`uv sync --locked`、`uv run --frozen pytest -q` 成功，49 项通过。Compose config -q 成功。Docker Desktop 未能启动。Chrome 158 使用临时 API 替身跑三组页面流程，另模拟隐藏与恢复、503 保留上次读数和退避 |
+| Linux CI | Java `./mvnw -B -ntp verify` 12 项通过，Python 49 项、Web 11 项通过。Compose up、`python deploy/smoke.py`、`npm --prefix web run demo`、`python deploy/queue_smoke.py --interrupt-broker --crash`、down 全部通过 |
+| 浏览器 | Chrome 通过 nginx 与 Java、MySQL、RabbitMQ、Worker 联调。同键确认 202 → 200，三批任务分别为均通过、新增业务失败、执行异常。断言实际值及历史尝试见[脱敏记录](evidence/05.txt) |
+
+[演示步骤](../README.md#浏览器固定样本演示) · [验证](VALIDATION.md) · [学习档案](learning/05-web.md) · [交接](HANDOFF.md)。未调用真实模型，未接入实际应用、正式部署或压测。06 待开始。

@@ -57,6 +57,13 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 
 - 01 各端独立启动。Java 8080 暴露 `GET /actuator/health`，Python 8000 暴露 `GET /health`，Vite 5173 提供空页面。健康检查只判断本进程，无 MySQL、队列或模型要求。Compose 先校验基础服务定义，业务依赖按阶段加入。
 - 完整联调先启动 MySQL、RabbitMQ 和按需 Redis，等待就绪，Java 执行 Flyway 并启动调度，再启动 Python API、Worker 和前端。Worker 以独立心跳、消费者数和积压监控。命名实例 worker-1、worker-2 等使用不同卷，不共享 SQLite 文件。
-- 会话 05 再配置本地 Vite 代理 /api 至 Java。完整部署用同源反向代理托管静态页和 /api，禁止代理 /internal。首版只供本机或隔离测试网使用，默认绑定回环地址，禁止公网开放。内部回调需服务凭证，跨主机使用 TLS。适配器目标从受控配置按引用解析，禁止提交任意 URL、脚本、仓库或明文凭证。
+- 05 已配置本地 Vite 和 Compose nginx 同源代理，只有 /api/v1/ 转至 Java，禁止代理 /internal。首版只供本机或隔离测试网使用，默认绑定回环地址，禁止公网开放。内部回调需服务凭证，跨主机使用 TLS。适配器目标从受控配置按引用解析，禁止提交任意 URL、脚本、仓库或明文凭证。
 - CI 按三端分开执行。Java 验证 Wrapper 构建和健康测试；Python 冻结安装后跑 pytest；前端 npm ci、类型检查、测试与构建。另跑 Compose 配置校验。02 已加入 Testcontainers MySQL 集成测试、Compose 数据库就绪检查与 Flyway。04 已加入消息样本校验、RabbitMQ 停启和进程故障实验。默认使用固定样本，不访问付费模型。
 - 只在有共享配额时启用 Redis。延后 Spring Cloud、Kubernetes、独立指标服务、语义裁判与实时推送，分别由独立部署需求、运维压力、标注和实时性要求驱动。
+
+## 05 浏览器读写边界
+
+- [工作台](../web/src/App.tsx) 负责项目选择、版本选择、用例集、计划数和历史。[样本入口](../web/src/sample.ts) 独立登记受控目录，任务和报告不按项目或规则名分支。当前仅列出 fixture 版本供选择。
+- [API 客户端](../web/src/api.ts) 使用同源 fetch。React Router 将项目、任务、差异筛选和证据配对放在散列路由，刷新直达详情无需服务器回退。TanStack Query 管理请求与缓存。Ant Design 表格和详情按需加载。
+- [任务页](../web/src/Detail.tsx) 仅在 Java 返回终态后获取报告，按服务器给出的配对比较。展开证据后才取该场景的执行记录和两侧尝试，用 finalAttemptId 标识最终结果。页面不推导门禁，不保存回调令牌。
+- 协议工具独立锁定在 contracts 中。openapi-typescript 7 使用 TypeScript 5 生成类型，web 继续用 TypeScript 7 检查与构建。CI 重生成后比对 Git 差异。

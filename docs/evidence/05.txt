@@ -1,0 +1,19 @@
+I-Eleanor/EvalGate · b416fce · GitHub Actions 52046082444 · job 160925907545
+https://github.com/I-Eleanor/EvalGate/actions/runs/52046082444/job/160925907545
+节选自 Linux CI，去除终端颜色。counts 依次为通过、业务失败、执行异常、缺失。
+任务和尝试编号仅适用于该次运行。前 3 个任务由 Chrome 提交，末 3 行来自既有队列回归。
+
+2026-12-27T02:44:46.1259447Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+2026-12-27T02:44:50.8843281Z 49 passed in 1.27s
+2026-12-27T02:45:01.0697883Z       Tests  11 passed (11)
+2026-12-27T02:45:32.0152477Z OK http://127.0.0.1:8080/actuator/health
+2026-12-27T02:45:32.0181858Z OK http://127.0.0.1:8000/health
+2026-12-27T02:45:32.0191273Z OK http://127.0.0.1:5173/
+2026-12-27T02:45:49.7021441Z {"candidate":"reordered","taskId":"1","submitted":"QUEUED","total":2,"counts":["2","0","0","0"],"diff":"均通过","summaryReads":4,"attempts":["第 1 次尝试 #2 · 最终结果"]}
+2026-12-27T02:46:03.0637966Z {"rule":"cross_day_duplicates","wanted":"[]","actual":"[{\"id\":\"poi-1\",\"days\":[1,2]}]","facts":{"stage":"checked","visits":{"poi-1":[1,2],"poi-2":[1]},"dayCount":2}}
+2026-12-27T02:46:05.2706298Z {"candidate":"alias","taskId":"2","submitted":"QUEUED","total":2,"counts":["1","1","0","0"],"diff":"新增失败","summaryReads":7,"attempts":["第 1 次尝试 #4 · 最终结果"]}
+2026-12-27T02:46:20.5243463Z {"candidate":"timeout","taskId":"3","submitted":"QUEUED","total":2,"counts":["1","0","1","0"],"diff":"无法比较","summaryReads":7,"attempts":["第 2 次尝试 #7 · 最终结果","第 1 次尝试 #6 · 历史尝试"]}
+2026-12-27T02:46:20.9236147Z OK Chrome fixture demo, replay 202 -> 200, terminal polling stopped
+2026-12-27T02:47:02.4251300Z saved 6 ['REPORTED', 'REPORTED']
+2026-12-27T02:47:31.4728188Z committed 7 ['REPORTED', 'REPORTED']
+2026-12-27T02:48:46.8616823Z executing 8 ['EXPIRED', 'REPORTED', 'REPORTED']
