@@ -53,11 +53,23 @@ def handoff(version):
     client.post = post
     record = None
     first_key = None
+    responses = []
 
     def handle(op, data):
         nonlocal record, first_key
         if op == "ready":
             return True
+        if op == "compare":
+            # Run the upstream assertions against these exact two live responses and DB.
+            from unittest.mock import Mock
+            tests = runpy.run_path("tests/test_handoff_diagnosis_link.py")
+            check = tests["test_idempotent_retry_does_not_duplicate_or_leak_key"]
+            check.__globals__.update(_make_diagnosis=lambda _: record, _handoff_body=lambda _: {})
+            try:
+                check(Mock(post=Mock(side_effect=responses)), db)
+            except AssertionError:
+                return "FAIL"
+            return "PASS"
         if op == "original":
             tests = runpy.run_path("tests/test_handoff_diagnosis_link.py")
             tests["test_idempotent_retry_does_not_duplicate_or_leak_key"](client, db)
@@ -79,6 +91,7 @@ def handoff(version):
                 if result.status_code != 201:
                     raise RuntimeError("injection point unavailable")
                 return {"lost": True}
+            responses.append(result)
             body = result.json()
             allowed = {k: body[k] for k in ("ticket_id", "diagnosis_linked", "idempotent_replay") if k in body}
             if "access_key" in body:
@@ -106,13 +119,17 @@ def itinerary(version):
     tests["make_request"].__globals__["date"] = FixedDate
 
     def handle(op, data):
-        assert op == "plan"
+        if op == "ready":
+            return True
+        assert op in ("plan", "deliver")
         request = tests["make_request"](days=2)
         draft = tests["make_draft"](2)
         catalogue, plans = data["map"], data["plans"]
         for day, stops in zip(draft["days"], plans.get(version, plans["baseline"]), strict=True):
             for attraction, stop in zip(day["attractions"], stops, strict=True):
                 attraction.update(stop)
+                if data.get("wireIds") and "id" in stop:
+                    attraction["poi_id"] = stop["id"]
         item = TimeoutError() if version == "timeout" else json.dumps(draft)
         planner = tests["FakePlanner"]([item])
         pool = []
@@ -126,6 +143,30 @@ def itinerary(version):
         state = tests["run_graph"](planner, request, max_retries=0)
         errors = state.get("validation_errors", [])
         plan = state.get("draft_plan")
+        if op == "deliver":
+            # The upstream FakePlanner returns mocks at both exits. Keep only its tool/LLM stubs.
+            from unittest.mock import Mock, patch
+            agent = tests["MultiAgentTripPlanner"]
+            with patch("app.services.amap_service.get_amap_service", return_value=Mock()):
+                live = agent()
+            live.amap_service.plan_route.return_value = None
+            live.amap_service.search_poi.return_value = []
+            live.collect_external_data = planner.collect_external_data
+            live.build_data_context = planner.build_data_context
+            live.run_llm_planning = tests["FakePlanner"]([item]).run_llm_planning
+            with patch("app.agents.trip_planner_agent.get_amap_service", return_value=live.amap_service):
+                result = tests["run_graph"](live, request, max_retries=0)
+            final = result.get("final_plan")
+            return dict(originalDuplicate=any("重复" in e for e in direct) if version != "timeout" else None,
+                        controlFallback=bool(planner.fallback_called), controlErrors=len(errors),
+                        graphCounts=[len(d["attractions"]) for d in plan["days"]] if plan else None,
+                        liveErrors=len(result.get("validation_errors", [])),
+                        liveCounts=[len(d["attractions"]) for d in result["draft_plan"]["days"]]
+                        if result.get("draft_plan") else None,
+                        timeout=bool(result.get("llm_error")) and version == "timeout",
+                        fallback=(result.get("degradation_info") or {}).get("fallback_source"),
+                        final=[[dict(name=a.name, **({"id": a.poi_id} if a.poi_id else {}))
+                                for a in day.attractions] for day in final.days] if final else None)
         if state.get("llm_error") and planner.fallback_called:
             return {"timeout": True, "fallback": True}
         # The schema parser removes names before the graph's fact check. Compare

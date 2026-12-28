@@ -108,3 +108,7 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 浏览器在当前标签页的 sessionStorage 保存一份待确认任务的项目、请求参数与 UUID。无有效响应时刷新可用相同参数确认，成功后清除。明确的 400、404、409、422 返回表单。主动创建新任务使用新键。目录登记按 code、label 和套件版本逐步补齐，不参与任务幂等。
 
 前台每 2 秒取摘要，隐藏时暂停，恢复可见后刷新。请求在途时停计时。暂时错误保留读数并退避，最长 15 秒。Retry-After 超过 15 秒时暂停自动轮询，等建议时间后手动刷新。非暂时错误需人工处理。仅 FINISHED、TIMED_OUT 开始读取报告。差异和配对链接形如 `/#/tasks/2?pair=3`，pair 值为该配对的基线 executionId。
+
+## 10｜受控目标的执行异常
+
+浏览器、Java、消息和回调结构沿用 09。目标仍须返回 200 application/json，并回显相同 deployment、receipt。业务输出带 output。无法形成业务观测时省略 output，返回顶层 errorCode。匹配回执的 TIMEOUT 表示测试服务报告上游超时，传输超时也归入 TIMEOUT，需结合外部收件区分。INSUFFICIENT_EVIDENCE、未知错误码、错误码和输出并存、错误回执均按缺证处理。错误响应不能提供成功断言。仍只发送一次。见[应用字段和证据](APPS-10.md)。

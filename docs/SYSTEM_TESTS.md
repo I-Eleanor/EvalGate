@@ -104,3 +104,7 @@ docker compose -f deploy/compose.yaml -f deploy/bench.yaml down -v
 | 暂停 Redis 后恢复 | 0/32 | 1513 / 8376 | 10343 |
 
 第三组在提交前 pause，等待并发进入执行再保持 2 秒，期间完成数 0，观察到取令牌错误。调用 unpause 后 703 ms 首次观察到已完成项。429 在此探针记执行异常，以 facts.status 识别。限流降低拒绝数，同时增加等待。未验证 Redis 数据丢失、故障转移、公平性或真实账号配额。默认 Compose 不启用 Redis。
+
+## 10｜双应用工作台
+
+[可复跑实验与实际结果](APPS-10.md)替代 06 对最终交付的推断。原始记录按历史语义保留。双应用独立实验和普通 CI 分开，参见[验证](VALIDATION.md)。

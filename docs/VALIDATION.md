@@ -147,3 +147,11 @@ sequenceDiagram
 [首轮 09 CI](https://github.com/I-Eleanor/EvalGate/actions/runs/52302501458) 的第二个 HTTP 任务预期 1/1，页面实际 2/0。服务日志显示候选部署一直为 correct。原脚本只等通用成功文案，不能定位选错发生在登记还是提交。改为等待匹配显示名和引用的回执，核对登记 POST、候选卡片、任务两侧 ID 以及当前报告标题。移除以查询更新时间重新挂载表单的行为，避免刷新重置选择。保留原断言。
 
 修正后另起空库，未载入固定样本时，临时队列先于 Spring 首次发件绑定交换机会收到 NOT_FOUND。核对交换机名、类型与持久化参数后，脚本先幂等声明同一交换机，仍由 Java 创建正式路由并投递。空库直接运行 python deploy/verify_http.py，任务 1–8、16 条收件与重传核对通过。此轮编号与原归档分开。
+
+## 10｜验收记录
+
+2026-12-28，输入 e01c987。完整命令及分组见[实测](APPS-10.md)。本机 Windows、JDK 21、Python 3.12、Node 24、Docker Linux、Google Chrome。
+
+- server 下 mvnw.cmd -B -ntp verify 13 项，engine 下 pytest -q 71 项，pytest -q ../deploy/targets/test_online.py 6 项。Web npm.cmd test 11 项、npm.cmd run build 通过。python deploy/verify_06.py 复算历史归档。原提交分别用 git archive 临时副本运行 python -B -m pytest -q --disable-warnings --tb=no，工单 tests/test_handoff_diagnosis_link.py 10 通过 2 警告，行程 backend 下 tests/test_trip_graph.py 94 通过 18 警告。仅运行这两个文件。
+- 独立 09 栈使用 29061–29063。smoke.py、npm.cmd --prefix web run demo 任务 1–3、verify_http.py 任务 4–11、queue_smoke.py --interrupt-broker --crash 任务 12–16 通过。停启后恢复、超时两次计一项，暂存和已提交中断各两次 REPORTED，执行中断一次 EXPIRED 两次 REPORTED，死信与暂存清空核对通过。本地该栈在新增上游错误码处理前构建，最终提交全链路回归以 CI 为准。
+- 双应用栈使用 29161–29163，加载新 Worker。verify_apps.py 与 check_apps.py 通过。Chrome、实际收件、独立观测、重传、MySQL、清理详见[26 条记录](evidence/10-apps.jsonl)。CI 只复算双应用记录并测适配边界。未访问生产或真实模型，未做门禁与正式压测。

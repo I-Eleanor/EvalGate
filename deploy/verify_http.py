@@ -9,12 +9,12 @@ from urllib.request import Request, urlopen
 from queue_smoke import api, BASE, COMPOSE
 
 lab = COMPOSE + ["-f", str(Path(__file__).with_name("http.yaml"))]
-marker = os.environ["EG_TARGET_DEMO"].encode()
+marker = os.environ.get("EG_TARGET_DEMO", os.getenv("EG_TARGET_APPS", "")).encode()
 
 
 def checked(*args):
     data = subprocess.check_output(lab + list(args))
-    assert marker not in data and b"response-private-marker" not in data, "credential canary exposed"
+    assert marker and marker not in data and b"response-private-marker" not in data, "credential canary exposed"
     return data
 
 
@@ -38,13 +38,25 @@ async def check():
             await queue.bind("evalgate.v1", routing_key="execution.run")
         else:
             while (msg := await queue.get(fail=False)) is not None:
-                assert os.environ["EG_TARGET_DEMO"].encode() not in msg.body
+                assert all(v.encode() not in msg.body for k,v in os.environ.items() if k.startswith("EG_TARGET_"))
                 item = json.loads(msg.body)
                 print(item["messageId"], item["traceId"])
                 await msg.ack()
             await queue.delete()
 asyncio.run(check())
 """, mode)
+
+
+def replay_result(attempt, execution):
+    e = attempt['evidence']
+    payload = {k: attempt[k] for k in ("outcome", "assertions", "evidence", "errorCode")}
+    payload.update(executionId=execution, durationMs=attempt["timings"]["durationMs"], usage=None)
+    req = Request(BASE.replace("/api/v1", "/internal/v1/attempts/") + e["attemptId"] + "/result",
+                  json.dumps(payload).encode(), {"Content-Type": "application/json",
+                  "Authorization": "Bearer " + os.environ["WORKER_TOKEN"], "X-Worker-Id": attempt["workerId"]},
+                  method="PUT")
+    with urlopen(req, timeout=5) as response:
+        assert response.status == 200
 
 
 def verify():
@@ -100,14 +112,7 @@ def verify():
             assert e["fingerprint"] == version["fingerprint"]
             assert (messages[task["taskId"], execution, e["attemptId"]], e["traceId"]) in observed
             # Replay exactly the normalized result, never the external operation.
-            payload = {k: attempt[k] for k in ("outcome", "assertions", "evidence", "errorCode")}
-            payload.update(executionId=execution, durationMs=attempt["timings"]["durationMs"], usage=None)
-            req = Request(BASE.replace("/api/v1", "/internal/v1/attempts/") + e["attemptId"] + "/result",
-                          json.dumps(payload).encode(), {"Content-Type": "application/json",
-                          "Authorization": "Bearer " + os.environ["WORKER_TOKEN"], "X-Worker-Id": attempt["workerId"]},
-                          method="PUT")
-            with urlopen(req, timeout=5) as response:
-                assert response.status == 200
+            replay_result(attempt, execution)
             print(json.dumps(dict(task=task["taskId"], execution=execution, role=unit["role"],
                                   message=messages[task["taskId"], execution, e["attemptId"]],
                                   fingerprint=e["fingerprint"], received=receipt, outcome=attempt["outcome"],

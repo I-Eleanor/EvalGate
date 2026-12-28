@@ -86,3 +86,17 @@ def test_fixture_manifest_matches_offline_adapters():
         if result.outcome != "EXECUTION_ERROR":
             assert {a["rule"]: a["expected"] for a in result.assertions} == sample["rules"]
             assert set(result.evidence["facts"]) == set(sample["facts"])
+
+
+@pytest.mark.parametrize("changes,code", [
+    ({}, "TIMEOUT"), ({"receipt": "wrong"}, "INSUFFICIENT_EVIDENCE"),
+    ({"output": {"ok": True, "value": 1}}, "INSUFFICIENT_EVIDENCE"),
+    ({"errorCode": "unknown"}, "INSUFFICIENT_EVIDENCE")])
+def test_reported_timeout_never_grants_success(monkeypatch, changes, code):
+    reply = dict(receipt="scope", deployment="stable", errorCode="TIMEOUT") | changes
+    send = AsyncMock(return_value=reply)
+    monkeypatch.setattr(http, "post", send)
+    monkeypatch.setenv(TARGET.credentialRef, MARKER)
+    result = asyncio.run(evaluate("5", "scope", CASE, {"http-v1": http.adapter(TARGET, CLAIM)}))
+    assert result.outcome == "EXECUTION_ERROR" and result.errorCode == code
+    send.assert_awaited_once()

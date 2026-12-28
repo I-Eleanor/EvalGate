@@ -77,3 +77,7 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 ## 09｜受控 HTTP
 
 [目标清单](../deploy/http-targets.json)以只读挂载供 Java 与 Worker 独立读取。Java 只发布公开配置，Worker 从专用环境变量解析凭证。HTTP 适配器注入 evaluate，复用任务、消息、认领、暂存和报告。目标不访问 Java、MySQL 或原应用仓库。示例服务独立于平台镜像。固定样本的专用规则清单移入[资源](../server/src/main/resources/fixtures.json)，与 Python 离线适配器交叉测试。详见[信任边界](HTTP-09.md)。
+
+## 10｜私有实验服务
+
+[独立覆盖文件](../deploy/apps.yaml)为 Java 和 Worker 只读挂载同一映射。Worker 在容器网向 eg-apps 发送受控请求。接收端用 docker compose exec -T 的双向管道接通宿主实验进程。宿主只为当前配对准备两个独立归档和虚拟环境入口，按 deployment 选择已准备进程。只在收到请求后执行场景。工单用另一个 SQLite 只读连接取证，行程从图的最终对象提取地点，再由进程外规则映射。Worker 和 Java 仅处理声明的标量，外部细节按操作键联查[记录](APPS-10.md)。默认栈、单位换算演示与 CI 不需要原应用。

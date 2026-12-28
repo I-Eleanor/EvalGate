@@ -1,0 +1,11 @@
+{
+  "tickets": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"695d69d-tickets","timeoutMs":10000},
+  "wrong-link": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"695d69d-wrong-link","timeoutMs":10000},
+  "no-reader": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"695d69d-no-reader","timeoutMs":10000},
+  "trip": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"cdeb266-trip","timeoutMs":10000},
+  "alias": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"cdeb266-alias","timeoutMs":10000},
+  "same-name": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"cdeb266-same-name","timeoutMs":10000},
+  "same-id": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"cdeb266-same-id","timeoutMs":10000},
+  "ambiguous": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"cdeb266-ambiguous","timeoutMs":10000},
+  "timeout": {"host":"eg-apps","credentialRef":"EG_TARGET_APPS","deployment":"cdeb266-timeout","timeoutMs":10000}
+}

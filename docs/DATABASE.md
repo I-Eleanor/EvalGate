@@ -42,3 +42,7 @@
 ## 09｜沿用 V2
 
 不改历史迁移。app_version.config_snapshot 保存公开映射摘要、部署标识、协议、超时和重放上限或固定样本的行为标签与夹具摘要。fingerprint 覆盖适配器键、目标引用和快照。HTTP 用例入库前将策略收紧为 NEVER，dataset_hash 使用实际保存的场景。execution.isolation_id 作为独立操作键。attempt_result 保留来源、关联、摘要和白名单事实。旧指纹不能新建任务，历史报告只读，演示从新库开始。未做存量生产升级。
+
+## 10｜证据关联
+
+无迁移。沿用 V2 的任务、执行、尝试、结果和发件箱。外部 JSONL 中 taskId、execution、received.attemptId、message 分别对应这四个实体的任务、执行、尝试、发件箱主键。received.receipt 对应执行 isolation_id。traceId 由同一任务的两侧共享。MySQL 保存平台预期、断言和结果，独立工单快照、行程投影、清理与负向探测只在[脱敏实验记录](evidence/10-apps.jsonl)。不保存访问凭证。

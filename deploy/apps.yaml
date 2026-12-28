@@ -1,0 +1,19 @@
+# Disposable dual-application lab only. The driver attaches via docker compose exec -T.
+services:
+  eg-apps:
+    image: python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+    command: ["sleep", "infinity"]
+    user: "10001"
+    read_only: true
+    volumes: ["./targets/receiver.py:/receiver.py:ro"]
+    environment:
+      EG_TARGET_APPS: ${EG_TARGET_APPS:?set EG_TARGET_APPS}
+  server:
+    environment:
+      EVALGATE_TARGETS: /apps.json
+    volumes: ["./apps.json:/apps.json:ro"]
+  worker:
+    environment:
+      EVALGATE_TARGETS: /apps.json
+      EG_TARGET_APPS: ${EG_TARGET_APPS:?set EG_TARGET_APPS}
+    volumes: ["./apps.json:/apps.json:ro"]

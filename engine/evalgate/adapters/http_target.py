@@ -92,7 +92,13 @@ def adapter(target, claim):
         except httpx.TimeoutException:
             raise TimeoutError from None
         if (not isinstance(reply, dict) or reply.get("deployment") != target.deployment
-                or reply.get("receipt") != scope or not isinstance(reply.get("output"), dict)):
+                or reply.get("receipt") != scope):
+            raise InsufficientEvidence
+        if "errorCode" in reply:
+            if reply["errorCode"] == "TIMEOUT" and "output" not in reply:
+                raise TimeoutError
+            raise InsufficientEvidence
+        if not isinstance(reply.get("output"), dict):
             raise InsufficientEvidence
         values = reply["output"]
         if not all(scalar(values.get(key)) for key in case.expected):
