@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from evalgate.delivery import Journal, Unauthorized
-from evalgate.worker import Worker
+from evalgate.worker import Worker, REGISTRY, fingerprint
 
 ROOT = Path(__file__).resolve().parents[2]
 EVENT = json.loads((ROOT / "contracts/execution.v1.json").read_bytes())
@@ -22,7 +22,9 @@ def message(**changes):
 
 
 def snapshot():
-    return dict(status="CLAIMED", attemptId="9", traceId=TRACE, isolationId="isolated",
+    config = dict(label="alias", commit="fixture-v1", fixtureHash=fingerprint(REGISTRY["tourism"].fixture))
+    return dict(configSnapshot=config, fingerprint=fingerprint(["tourism","fixture",config]),
+                taskId="1", status="CLAIMED", attemptId="9", traceId=TRACE, isolationId="isolated",
                 serverTime="2026-01-01T00:00:00Z", leaseUntil="2026-01-01T00:00:45Z",
                 deadlineAt="2026-01-01T00:03:00Z", adapterKey="tourism", caseKey="two-days",
                 version="alias", targetRef="fixture", fixtureRef="map-v1", rulesVersion="r1",

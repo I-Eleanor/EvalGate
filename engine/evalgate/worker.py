@@ -13,7 +13,8 @@ import aiosqlite
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .core import Scenario, evaluate
+from .adapters.http_target import adapter, load_targets
+from .core import Scenario, evaluate, fingerprint
 from .delivery import Journal, Rejected, Unauthorized, Unavailable, request
 from .samples import REGISTRY
 
@@ -37,6 +38,7 @@ class Event(BaseModel):
 
 class Worker:
     def __init__(self, client, journal, name, concurrency=2):
+        self.targets = load_targets()
         self.client = client
         self.journal = journal
         self.name = name
@@ -76,10 +78,21 @@ class Worker:
         async def work():
             case = Scenario(data["adapterKey"], data["caseKey"], data["version"], data["fixtureRef"],
                             data["inputs"], data["expected"], data["rulesVersion"])
-            # Only the local fixture target is registered in this stage.
-            registry = REGISTRY if data["targetRef"] == "fixture" else {}
+            ref, config = data["targetRef"], data["configSnapshot"]
+            registry = {}
+            if fingerprint([case.adapter_key, ref, config]) == data["fingerprint"]:
+                if ref == "fixture":
+                    sample = REGISTRY.get(case.adapter_key)
+                    if (sample and config.get("label") == case.version
+                            and config.get("fixtureHash") == fingerprint(sample.fixture)):
+                        registry = REGISTRY
+                elif case.adapter_key == "http-v1" and ref in self.targets and event.generation == 1:
+                    registry = {"http-v1": adapter(self.targets[ref], data)}
             result = await evaluate(event.executionId, data["isolationId"], case, registry,
                                     timeout=min(120, max(0, hard - clock() - 1)))
+            result.evidence.update(source="FIXTURE" if ref == "fixture" else "HTTP",
+                                   targetRef=ref, fingerprint=data["fingerprint"], traceId=trace,
+                                   taskId=data["taskId"], isolationId=data["isolationId"], attemptId=attempt)
             payload = json.dumps(asdict(result), separators=(",", ":"), allow_nan=False).encode()
             await self.journal.save(attempt, trace, payload)
             await self.journal.deliver(self.client, attempt, message)

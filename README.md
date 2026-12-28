@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml/badge.svg)](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml)
 
-用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
+通过受控 HTTP 或固定样本比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**[08 技术审计与验收基线](docs/AUDIT-08.md) · [第二轮目标](docs/ROUND2.md) · [08–14 路线图](docs/ROADMAP.md) · [当前交接](docs/HANDOFF.md)**。09 待开始，以下是首轮已有能力。
+**[08 技术审计与验收基线](docs/AUDIT-08.md) · [第二轮目标](docs/ROUND2.md) · [08–14 路线图](docs/ROADMAP.md) · [当前交接](docs/HANDOFF.md)**。[09 HTTP 接入与实测](docs/HTTP-09.md) · [可复制演示](#受控-http-演示)。首轮记录保留如下。
 
 **首轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。PRD 部分满足，发布建议仍需人工判读，费用未知。
 
@@ -81,6 +81,23 @@ python deploy/smoke.py
 
 [GitHub Actions](.github/workflows/ci.yml) 在 main 推送及 PR 时执行三端验证、容器启动、HTTP 检查、浏览器演示和队列回归。仅运行 `config -q` 不能证明容器已启动。06 按实测摘要锁定镜像，压测专用覆盖文件不随默认 Compose 启动。多实例请使用[系统实验说明](docs/SYSTEM_TESTS.md)。
 
+## 受控 HTTP 演示
+
+从空库开始。先完成上文三端构建和四个随机环境变量的设置。以下命令代替普通 Compose 启动。两个单位换算服务只在容器网络提供接口，无需其他应用仓库、模型账号或外部数据。
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'eg09' + [guid]::NewGuid().ToString('N')
+$env:EG_TARGET_DEMO = [guid]::NewGuid().ToString('N')
+docker compose -f deploy/compose.yaml -f deploy/http.yaml config -q
+docker compose -f deploy/compose.yaml -f deploy/http.yaml up -d --build
+python deploy/smoke.py
+python deploy/verify_http.py
+```
+
+脚本自动启动独立 Chrome 上下文，写入 8 批任务并核对目标、队列、MySQL 和幂等回调。只在独占测试栈运行。手动操作时打开[工作台](http://127.0.0.1:5173/)，展开「接入 HTTP 目标」，新建项目，分别选择 stable 和 wrong 并填写不同显示名登记。用例标识 length，输入 `{"cm":100}`，预期 `{"m":1,"exact":true}`。创建用例集，再创建任务。查看证据可见候选 m 实际为 10。其他目标和失败语义见[接入手册](docs/HTTP-09.md)。
+
+完成后用 `docker compose -f deploy/compose.yaml -f deploy/http.yaml down` 停止。仅当确认项目名与本次临时资源一致且无需保留记录，才追加 `-v --rmi local`。普通 Compose 不加载 HTTP 目标。
+
 ## 浏览器固定样本演示
 
 在全新隔离环境中启动上面的完整 Compose，打开 [工作台](http://127.0.0.1:5173/)（自定义端口请替换 5173）。只有手动载入时才写入样本目录。页面只访问 Java 的公开接口。所有版本都是内存替身，不访问真实项目或模型。
@@ -119,7 +136,7 @@ docker compose -f deploy/compose.yaml down
 
 仅在全新、独占的测试项目中可用 `python deploy/queue_smoke.py --interrupt-broker --crash` 替换普通检查。该命令会停启 RabbitMQ 和 Worker、注入重复与非法消息、强制测试进程退出并断言卷内记录和死信数。CI 在隔离环境执行此版本。普通 down 保留卷，重用时保留初始密码。不要对共享项目做故障注入或删除卷。
 
-[故障复盘](docs/learning/04-queue.md) · [认领与回调](docs/API.md) · [恢复步骤](docs/KNOWN_ISSUES.md)。默认只解析 fixture 目标和离线版本标签。每个实例独占 SQLite 卷，禁止直接 scale 同一服务。固定样本没有共享出站配额，无需 Redis。
+[故障复盘](docs/learning/04-queue.md) · [认领与回调](docs/API.md) · [恢复步骤](docs/KNOWN_ISSUES.md)。默认只启用 fixture 目标，HTTP 清单由可选覆盖文件启用。每个实例独占 SQLite 卷，禁止直接 scale 同一服务。固定样本没有共享出站配额，无需 Redis。
 
 ## 设计与验收
 

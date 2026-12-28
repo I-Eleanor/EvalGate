@@ -136,3 +136,10 @@ sequenceDiagram
 [浏览器脚本](../web/demo.mjs)逐批检查终态读数、停止轮询、门禁未计算、费用未知、证据内容和页面宽度。四次 POST 返回三个任务。首轮自动化在重新确认按钮点击后立即读响应列表，Java 已返回 200，但脚本只捕获到 202。改为等待进度页出现后再断言。另在本机临时接口替身上延迟重放响应复测。Linux CI 的完整链路结果以上表为准。
 
 本轮只检查固定样本的差异展示和可追溯性。没有验证真实应用缺陷、门禁判定、成本、资源占用或并发性能。
+
+## 09｜本机执行与复核
+
+1. 本机 JDK 21.0.8，server 下 `.\mvnw.cmd -B -ntp clean verify` 13 通过，0 跳过。Testcontainers MySQL 8.4。覆盖改名同指纹、清单拒绝、超 32 字段、超过 1 MiB、敏感字段、错误规则、缺来源与关联、重复提交、外部 SAFE 收紧、三条租约过期不重发。
+2. 根目录 `engine/.venv/Scripts/python.exe -m pytest engine -q` 67 通过，含 16 条离线样本 3/7/6、配置漂移、无凭证、越界地址、超时范围、请求超 4096 字节、重复键及缺证。Web 下 npm.cmd run generate、test、run build 通过，11 项测试。根目录 python deploy/verify_06.py 只复算归档。
+3. 按 [README](../README.md#受控-http-演示) 使用随机凭证和隔离项目。Compose config -q、up -d --build、python deploy/smoke.py、python deploy/verify_http.py 通过。[逐条结果](HTTP-09.md)。最初两次脚本因标签和图标可访问名称定位失败，修正后重跑，按独立项目和 trace 隔离结果。没有把失败脚本的任务合入最终批次。
+4. `npm.cmd --prefix web run demo` 固定样本首次及重新载入均通过，同键 202 → 200。任务 33–35 验证双通过、新增失败、两次超时计一项。另在同一独占栈运行 `python deploy/queue_smoke.py --interrupt-broker --crash`，任务 20–24 验证停启、死信、重复与中断。暂存后和回调提交后中断各两次 REPORTED，执行中断一条 EXPIRED、两条 REPORTED。最终镜像更新后的完整故障流程由 CI 重跑。对照 Compose 项目名，使用两个配置 down -v --rmi local，检查项目标签无容器和卷。

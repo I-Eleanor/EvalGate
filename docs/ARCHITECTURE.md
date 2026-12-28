@@ -73,3 +73,7 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 [双应用测试运行器](../deploy/targets/run.py)调用同一个 evaluate 和两套独立断言，通过私有管道与单次执行专属的测试端通信。仅应用侧测试驱动导入各自固定提交中的代码。智扫通用只读连接独立核验临时工单库，旅游助手同时观察原始和结构解析后的草案。应用代码及虚拟环境不进入引擎镜像。没有新增平台数据库表、公开 API 或任意地址解析。
 
 [实验 Compose](../deploy/bench.yaml)复用构建好的 Worker 镜像，测试进程各自挂载只读入口与专属 journal 卷。替换默认消费者期间只提交固定探针。模拟上游和 Redis 仅容器网络可达。恢复默认消费者后才做单实例崩溃测试。见[运行记录与局限](SYSTEM_TESTS.md)。
+
+## 09｜受控 HTTP
+
+[目标清单](../deploy/http-targets.json)以只读挂载供 Java 与 Worker 独立读取。Java 只发布公开配置，Worker 从专用环境变量解析凭证。HTTP 适配器注入 evaluate，复用任务、消息、认领、暂存和报告。目标不访问 Java、MySQL 或原应用仓库。示例服务独立于平台镜像。固定样本的专用规则清单移入[资源](../server/src/main/resources/fixtures.json)，与 Python 离线适配器交叉测试。详见[信任边界](HTTP-09.md)。

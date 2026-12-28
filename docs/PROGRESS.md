@@ -115,3 +115,11 @@
 
 - Java clean verify 12 通过，Python pytest 50 通过，Web test 11 通过、build 成功。独立 Compose 启动和 HTTP 检查通过。API 四批验证同指纹不同结果、超时重试、非 fixture 目标和改名场景。Chrome 三批固定样本通过，清理后无该项目容器或卷。
 - verify_06.py 复算通过。另用 deploy/targets/run.py 在固定提交临时副本复跑 10 条，忽略 durationMs 后与归档逐行相同。未重跑压测和原应用完整测试，未调用模型。无业务变更。09 待新对话开始。
+
+## 09｜通用 HTTP 目标与工作台接入已完成
+
+2026-12-28 · main · 输入 1715a26。[接入与证据](HTTP-09.md) · [学习档案](learning/09-http.md) · [交接](HANDOFF.md)。
+
+- Java clean verify 13 通过，Python pytest 67 通过，Web generate、11 项测试、构建通过。verify_06.py 仅复算归档。
+- 独立 Compose 启动，Chrome 工作台登记版本、创建用例并跑通 8 批。16 条 RabbitMQ 副本、16 条 HTTP 收件与 MySQL 最终结果匹配。回调重传均 200，无额外收件。双通过、受控错误、超时、同契约换服务、重定向、超限、漂移、断连符合预期。
+- Chrome 固定样本三批通过，队列停启、崩溃、死信与恢复通过。清理后本次项目无容器或卷。没有接入两应用、调用模型、实现门禁或重跑压测。10 待新对话开始。

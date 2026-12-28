@@ -1,6 +1,7 @@
 package io.evalgate.evaluation;
 
 import io.evalgate.common.Json;
+import io.evalgate.catalog.Targets;
 import io.evalgate.common.Problem;
 import io.evalgate.dispatch.Outbox;
 import io.evalgate.evaluation.AttemptApi.Claim;
@@ -18,8 +19,11 @@ public class Attempts {
     private final Outbox outbox;
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
-    public Attempts(JdbcTemplate db, Json json, Outbox outbox,
+    private final Targets targets;
+
+    public Attempts(JdbcTemplate db, Json json, Outbox outbox, Targets targets,
                     org.springframework.transaction.support.TransactionTemplate tx) {
+        this.targets = targets;
         this.db = db;
         this.json = json;
         this.outbox = outbox;
@@ -59,12 +63,16 @@ public class Attempts {
         } else if (!c.claimId().toString().equals(row.get("claim_id")) || !c.workerId().equals(row.get("worker_id"))) {
             return Map.of("status","BUSY");
         }
+        return snapshot(id);
+    }
+
+    private Map<String,Object> snapshot(long id) {
         var snapshot = db.queryForMap("""
             SELECT 'CLAIMED' status,CAST(a.id AS CHAR) attemptId,e.isolation_id isolationId,
               DATE_FORMAT(a.lease_until,'%Y-%m-%dT%H:%i:%s.%fZ') leaseUntil,
               DATE_FORMAT(a.deadline_at,'%Y-%m-%dT%H:%i:%s.%fZ') deadlineAt,
               DATE_FORMAT(UTC_TIMESTAMP(3),'%Y-%m-%dT%H:%i:%s.%fZ') serverTime,
-              p.adapter_key adapterKey,v.label version,v.target_ref targetRef,v.config_snapshot configSnapshot,
+              v.fingerprint fingerprint,CAST(t.id AS CHAR) taskId,p.adapter_key adapterKey,v.label version,v.target_ref targetRef,v.config_snapshot configSnapshot,
               c.case_key caseKey,c.fixture_ref fixtureRef,c.replay_policy replayPolicy,
               c.input_json inputs,c.expected_json expected,s.rules_version rulesVersion,t.trace_id traceId
             FROM execution e JOIN attempt a ON a.id=e.current_attempt_id JOIN eval_task t ON t.id=e.task_id
@@ -73,6 +81,7 @@ public class Attempts {
             JOIN case_item c ON c.id=e.case_item_id WHERE e.id=?
             """,id);
         json.decode(snapshot,"inputs","expected","configSnapshot");
+        if (!"fixture".equals(snapshot.get("targetRef"))) snapshot.put("replayPolicy","NEVER");
         return snapshot;
     }
 
@@ -124,6 +133,14 @@ public class Attempts {
                 || (!error && (r.assertions().isEmpty() || "PASS".equals(r.outcome()) !=
                 r.assertions().stream().allMatch(a -> Boolean.TRUE.equals(a.get("passed")))))) throw Problem.invalid();
         json.snapshot(Map.of("assertions",r.assertions(),"evidence",r.evidence()));
+        if (!error) {
+            try {
+                Evidence.verify(json,targets,snapshot(owner.execution),r);
+            } catch (Problem invalid) {
+                LoggerFactory.getLogger(Attempts.class).warn("attemptId={} code=INVALID_EVIDENCE",id);
+                throw new Problem(422,"INVALID_EVIDENCE","断言或证据与执行快照不符");
+            }
+        }
         if (db.update("""
             UPDATE attempt SET status='REPORTED',finished_at=UTC_TIMESTAMP(3),error_code=?
             WHERE id=? AND lease_until>UTC_TIMESTAMP(3)
@@ -143,8 +160,9 @@ public class Attempts {
     private boolean retry(long execution) {
         int changed = db.update("""
             UPDATE execution e JOIN case_item c ON c.id=e.case_item_id JOIN eval_task t ON t.id=e.task_id
+            JOIN app_version v ON v.id=IF(e.role='BASELINE',t.baseline_id,t.candidate_id)
             SET e.generation=e.generation+1,e.state='PENDING',e.current_attempt_id=NULL
-            WHERE e.id=? AND e.generation=1 AND c.replay_policy='SAFE'
+            WHERE e.id=? AND e.generation=1 AND c.replay_policy='SAFE' AND BINARY v.target_ref='fixture'
               AND t.deadline_at>UTC_TIMESTAMP(3)+INTERVAL 1 SECOND
             """,execution);
         if (changed==1) outbox.retry(execution);

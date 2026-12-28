@@ -1,0 +1,22 @@
+# Optional isolated HTTP lab. No host port for either target.
+x-example: &example
+  image: python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+  command: ["python", "-u", "/example.py"]
+  user: "10001"
+  read_only: true
+  volumes: ["./example.py:/example.py:ro"]
+  environment:
+    EG_TARGET_DEMO: ${EG_TARGET_DEMO:?set EG_TARGET_DEMO}
+
+services:
+  eg-primary: *example
+  eg-secondary: *example
+  server:
+    environment:
+      EVALGATE_TARGETS: /targets.json
+    volumes: ["./http-targets.json:/targets.json:ro"]
+  worker:
+    environment:
+      EVALGATE_TARGETS: /targets.json
+      EG_TARGET_DEMO: ${EG_TARGET_DEMO:?set EG_TARGET_DEMO}
+    volumes: ["./http-targets.json:/targets.json:ro"]

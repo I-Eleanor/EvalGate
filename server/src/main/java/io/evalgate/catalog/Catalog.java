@@ -32,8 +32,10 @@ public class Catalog {
 
     private final CatalogMapper db;
     private final Json json;
+    private final Targets targets;
 
-    Catalog(CatalogMapper db, Json json) {
+    Catalog(CatalogMapper db, Json json, Targets targets) {
+        this.targets = targets;
         this.db = db;
         this.json = json;
     }
@@ -44,6 +46,7 @@ public class Catalog {
 
     @Transactional
     public String create(Project project) {
+        if (!Targets.HTTP.equals(project.adapterKey())) targets.fixture(project.adapterKey());
         db.insertProject(project);
         return db.lastId();
     }
@@ -51,17 +54,23 @@ public class Catalog {
     @Transactional
     public String publish(long project, Version version) {
         requireProject(project);
-        String config = json.snapshot(version.configSnapshot());
-        db.insertVersion(project, version, config, json.hash(List.of(version.targetRef(), version.configSnapshot())));
+        var key = db.adapter(project);
+        var config = targets.freeze(key,version);
+        db.insertVersion(project, version, json.snapshot(config), json.hash(List.of(key,version.targetRef(),config)));
         return db.lastId();
     }
 
     @Transactional
     public String publish(long project, Suite suite) {
         requireProject(project);
-        db.insertSuite(project, suite, json.hash(suite.cases()));
+        String key = db.adapter(project);
+        var cases = Targets.HTTP.equals(key) ? suite.cases().stream()
+                .map(c -> new Scenario(c.caseKey(),c.input(),c.expected(),c.severity(),c.fixtureRef(),"NEVER"))
+                .toList() : suite.cases();
+        db.insertSuite(project, suite, json.hash(cases));
         String id = db.lastId();
-        for (Scenario scenario : suite.cases()) {
+        for (Scenario scenario : cases) {
+            targets.validate(key,suite.rulesVersion(),scenario);
             db.insertCase(id, scenario, json.snapshot(scenario.input()), json.snapshot(scenario.expected()));
         }
         return id;
@@ -73,6 +82,15 @@ public class Catalog {
             throw new Problem(422, "INVALID_VERSION_PAIR", "请选择该项目的两个不同版本");
         List<Long> cases = db.caseIds(project, suite);
         if (cases.isEmpty()) throw new Problem(422, "INVALID_SUITE", "请选择该项目的非空用例集");
+        var key = db.adapter(project);
+        for (long id : List.of(baseline,candidate)) {
+            var v = db.frozen(id);
+            Map<String,Object> config = json.mapper().readValue(v.config(),new tools.jackson.core.type.TypeReference<>() {});
+            if (!v.fingerprint().equals(json.hash(List.of(key,v.targetRef(),config)))) throw Problem.invalid();
+            if (Targets.HTTP.equals(key)) {
+                if (!config.equals(targets.options().get(v.targetRef()))) throw Problem.invalid();
+            } else if (!targets.fixture(key).hash().equals(config.get("fixtureHash"))) throw Problem.invalid();
+        }
         return cases;
     }
 }

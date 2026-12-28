@@ -11,6 +11,14 @@ interface CatalogMapper {
     @Select("SELECT LAST_INSERT_ID()")
     String lastId();
 
+    @Select("SELECT adapter_key FROM project WHERE id=#{id}")
+    String adapter(long id);
+
+    record Frozen(String label,String targetRef,String config,String fingerprint) {}
+
+    @Select("SELECT label,target_ref,config_snapshot,fingerprint FROM app_version WHERE id=#{id}")
+    Frozen frozen(long id);
+
     @Insert("INSERT INTO project(code,name,adapter_key) VALUES(#{code},#{name},#{adapterKey})")
     void insertProject(Project value);
 

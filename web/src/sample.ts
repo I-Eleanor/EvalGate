@@ -24,12 +24,21 @@ export async function loadSample() {
     const version: Schema['NewVersion'] = { label, targetRef: 'fixture', configSnapshot: { label, commit: 'fixture-v1' } }
     const found = versions.find(v => v.label === label)
     if (!found) await request(path + '/versions', undefined, version)
-    else if (found.targetRef !== version.targetRef || found.configSnapshot.label !== label) {
+    else if (found.targetRef !== version.targetRef || found.configSnapshot.label !== label ||
+      found.configSnapshot.commit !== 'fixture-v1' || !found.configSnapshot.fixtureHash ||
+      Object.keys(found.configSnapshot).length !== 3) {
       throw new Error('已有同名版本与样本不符')
     }
   }
   const suites = await list<Schema['Suite']>(path + '/suites')
-  if (!suites.some(s => s.suiteKey === suite.suiteKey && s.revision === suite.revision)) {
+  const saved = suites.find(s => s.suiteKey === suite.suiteKey && s.revision === suite.revision)
+  if (saved) {
+    const cases = await list<Schema['Scenario'] & { id: string }>(path + '/suites/' + saved.id + '/cases')
+    const canonical = (value: unknown) => JSON.stringify(value, (_, v) => v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v)
+    if (saved.rulesVersion !== suite.rulesVersion || canonical(cases.map(({ id: _, ...c }) => c)) !== canonical(suite.cases))
+      throw new Error('已有用例与固定样本不符')
+  } else {
     await request(path + '/suites', undefined, suite)
   }
   return id

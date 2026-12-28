@@ -1,0 +1,56 @@
+{
+  "stable": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "stable",
+    "timeoutMs": 800
+  },
+  "correct": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "correct",
+    "timeoutMs": 800
+  },
+  "wrong": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "wrong",
+    "timeoutMs": 800
+  },
+  "slow": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "slow",
+    "timeoutMs": 800
+  },
+  "redirect": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "redirect",
+    "timeoutMs": 800
+  },
+  "drift": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "drift",
+    "timeoutMs": 800
+  },
+  "large": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "large",
+    "timeoutMs": 800
+  },
+  "lost": {
+    "host": "eg-primary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "lost",
+    "timeoutMs": 800
+  },
+  "other": {
+    "host": "eg-secondary",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "correct",
+    "timeoutMs": 800
+  }
+}

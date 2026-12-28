@@ -2,6 +2,31 @@ openapi: 3.1.0
 info: { title: EvalGate browser API, version: '1.0' }
 servers: [{ url: /api/v1 }]
 paths:
+  /projects/targets:
+    get:
+      responses:
+        '200':
+          description: HTTP targets without addresses or credentials
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: { $ref: '#/components/schemas/Target' } }
+  /projects/{project}/suites/{suite}/cases:
+    get:
+      parameters:
+        - { name: project, in: path, required: true, schema: { type: string } }
+        - { name: suite, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100 } }
+      responses:
+        '200':
+          description: Published cases
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { $ref: '#/components/schemas/Scenarios' }
+                  nextCursor: { type: [string, 'null'] }
   /projects:
     get:
       parameters:
@@ -113,6 +138,15 @@ paths:
         'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 components:
   schemas:
+    Target:
+      type: object
+      required: [contract, deployment, mappingHash, timeoutMs, replay]
+      properties:
+        contract: { const: http-v1 }
+        deployment: { type: string }
+        mappingHash: { type: string }
+        timeoutMs: { type: integer, minimum: 100, maximum: 10000 }
+        replay: { const: NEVER }
     Severity: { type: string, enum: [CRITICAL, NORMAL] }
     Replay: { type: string, enum: [SAFE, NEVER] }
     Role: { type: string, enum: [BASELINE, CANDIDATE] }

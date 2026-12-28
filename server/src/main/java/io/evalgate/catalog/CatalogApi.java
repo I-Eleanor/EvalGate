@@ -11,7 +11,10 @@ import io.evalgate.common.Page.Window;
 
 @RestController
 @RequestMapping("/api/v1/projects")
-record CatalogApi(Catalog catalog, CatalogMapper db, Json json) {
+record CatalogApi(Catalog catalog, CatalogMapper db, Json json, Targets targets) {
+    @GetMapping("/targets")
+    Map<String,Map<String,Object>> targetsList() { return targets.options(); }
+
     record Created(String id) {}
 
     @PostMapping

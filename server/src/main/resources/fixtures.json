@@ -1,0 +1,129 @@
+{
+  "zhisaotong": {
+    "versions": [
+      "baseline",
+      "duplicate",
+      "wrong-link",
+      "leak",
+      "no-reader",
+      "hidden",
+      "wrong-id",
+      "null-key",
+      "timeout"
+    ],
+    "hash": "617bce9abed8908b4c4a189957ebac39bb5d9f6185d200e222c9082a7e0f2208",
+    "ref": "handoff-v1",
+    "cases": {
+      "visible": {
+        "input": {
+          "turns": [
+            "brush stopped",
+            "cleaned, still blocked",
+            "human support"
+          ],
+          "dropFirst": false
+        },
+        "expected": {
+          "count": 1
+        },
+        "rules": {
+          "create_status": 201,
+          "initial_credential": true,
+          "first_commit_count": 1,
+          "replay_status": 200,
+          "idempotent_replay": true,
+          "diagnosis_linked": true,
+          "credential_omitted": true,
+          "ticket_delta": 1,
+          "stable_ticket": true,
+          "stored_diagnosis": true,
+          "visible_to_reader": true,
+          "same_as_first": true,
+          "visible_to_user": true
+        },
+        "facts": [
+          "stage",
+          "userQuery",
+          "firstResponse",
+          "afterFirst",
+          "afterReplay",
+          "source"
+        ]
+      },
+      "lost": {
+        "input": {
+          "turns": [
+            "brush stopped",
+            "cleaned, still blocked",
+            "human support"
+          ],
+          "dropFirst": true
+        },
+        "expected": {
+          "count": 1
+        },
+        "rules": {
+          "first_commit_count": 1,
+          "replay_status": 200,
+          "idempotent_replay": true,
+          "diagnosis_linked": true,
+          "credential_omitted": true,
+          "ticket_delta": 1,
+          "stable_ticket": true,
+          "stored_diagnosis": true,
+          "visible_to_reader": true
+        },
+        "facts": [
+          "stage",
+          "userQuery",
+          "firstResponse",
+          "afterFirst",
+          "afterReplay",
+          "source"
+        ]
+      }
+    }
+  },
+  "tourism": {
+    "versions": [
+      "baseline",
+      "reordered",
+      "alias",
+      "unique-alias",
+      "ambiguous",
+      "unknown",
+      "inconsistent",
+      "short",
+      "empty-day",
+      "timeout"
+    ],
+    "hash": "9708699ac8bee84e768f0880189cea862c5cd63f61547ce36ef2d791f85bd91a",
+    "ref": "map-v1",
+    "cases": {
+      "two-days": {
+        "input": {
+          "days": 2,
+          "candidates": [
+            "poi-1",
+            "poi-2",
+            "poi-3"
+          ]
+        },
+        "expected": {
+          "days": 2,
+          "duplicates": []
+        },
+        "rules": {
+          "day_count": 2,
+          "nonempty_days": true,
+          "cross_day_duplicates": []
+        },
+        "facts": [
+          "stage",
+          "dayCount",
+          "visits"
+        ]
+      }
+    }
+  }
+}

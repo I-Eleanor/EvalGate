@@ -3,7 +3,7 @@ package io.evalgate.evaluation;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
-import java.util.UUID;
+import java.util.*;
 
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.*;
@@ -15,6 +15,8 @@ import io.evalgate.MysqlTest;
 import static org.junit.jupiter.api.Assertions.*;
 
 @org.springframework.context.annotation.Import(StubExecutor.class)
+@org.springframework.test.context.TestPropertySource(properties={
+        "evalgate.fixtures=test-fixtures.json", "evalgate.targets=../deploy/http-targets.json"})
 class ApiTest extends MysqlTest {
     @Value("${local.server.port}") int port;
     @Autowired ObjectMapper mapper;
@@ -59,13 +61,13 @@ class ApiTest extends MysqlTest {
 
     String version(String path, String label) throws Exception {
         return create(path + "/versions", """
-                {"label":"%s","targetRef":"isolated","configSnapshot":{"commit":"%s"}}
+                {"label":"%s","targetRef":"fixture","configSnapshot":{"commit":"fixture-v1","label":"%s"}}
                 """.formatted(label, label));
     }
 
     String dataset(String cases) {
         return """
-                {"suiteKey":"sample","revision":1,"rulesVersion":"v1","cases":[%s]}
+                {"suiteKey":"sample","revision":1,"rulesVersion":"r1","cases":[%s]}
                 """.formatted(cases);
     }
 
@@ -82,7 +84,7 @@ class ApiTest extends MysqlTest {
         assertFalse(get("/projects").get("items").isEmpty());
         var page = get(project + "/versions?limit=1");
         assertEquals(baseline, page.get("nextCursor").asString());
-        assertEquals("a", page.at("/items/0/configSnapshot/commit").asString());
+        assertEquals("a", page.at("/items/0/configSnapshot/label").asString());
         assertEquals(candidate, get(project + "/versions?cursor=" + baseline).at("/items/0/id").asString());
         assertEquals(1, get(project + "/suites").at("/items/0/caseCount").asInt());
         assertEquals("b", get(project + "/suites/" + suite + "/cases").at("/items/0/input/steps/1").asString());
@@ -161,6 +163,70 @@ class ApiTest extends MysqlTest {
     }
 
     @Autowired Attempts attempts;
+    @Autowired io.evalgate.common.Json json;
+
+    Map<String,Object> evidence(Map<String,Object> s) {
+        var e = new HashMap<>(s);
+        e.keySet().retainAll(Set.of("adapterKey","caseKey","version","fixtureRef","rulesVersion","targetRef",
+                "traceId","taskId","attemptId","fingerprint","isolationId"));
+        e.put("inputHash",json.hash(s.get("inputs")));
+        e.put("expectedHash",json.hash(s.get("expected")));
+        return e;
+    }
+
+    @Test
+    void controlledHttp() throws Exception {
+        project = "/projects/"+create("/projects",json.encode(Map.of("name","test","code","http","adapterKey","http-v1")));
+        var targets = get("/projects/targets");
+        String path = project+"/versions";
+        String v = json.encode(Map.of("label","first","targetRef","stable","configSnapshot",targets.get("stable")));
+        baseline = create(path,v);
+        expect(400,request(path,v.replace("stable","unknown"),null));
+        expect(400,request(path,v.replace("stable","other"),null));
+        candidate = create(path,v.replace("first","renamed"));
+        var versions = get(path);
+        assertEquals(versions.at("/items/0/fingerprint"),versions.at("/items/1/fingerprint"));
+        String data = dataset(CASE.replace("\"steps\":[\"a\",\"b\"]","\"num\":1")
+                .replace("empty","none")).replace("r1","equals-v1");
+        for (String invalid : List.of(data.replace("num","script"),data.replace("num","api_key"),
+                data.replace("num","url"),data.replace("num","authorization"),data.replace("count","password")))
+            expect(400, request(project+"/suites",invalid,null));
+        expect(400,request(project+"/suites",data.replace("\"num\":1","\"num\":1," +
+                String.join(",",java.util.stream.IntStream.range(0,32).mapToObj(i -> "\"n"+i+"\":1").toList())),null));
+        expect(413,request(project+"/suites"," ".repeat(1048577),null));
+        suite = create(project+"/suites",data);
+        assertEquals("NEVER",get(project+"/suites/"+suite+"/cases").at("/items/0/replayPolicy").asString());
+        long task = expect(202,request(project+"/tasks",body(2),"http")).get("taskId").asLong();
+        var units = sql.queryForList("SELECT id FROM execution WHERE task_id=?",Long.class,task);
+        long unit = units.getFirst();
+        var s = attempts.claim(unit,claim(unit,1,"one"));
+        assertEquals("NEVER",s.get("replayPolicy"));
+        long id = Long.parseLong(s.get("attemptId").toString());
+        var evidence = evidence(s);
+        evidence.put("source","HTTP");
+        evidence.put("fixtureHash",json.hash(mapper.convertValue(s.get("configSnapshot"),Map.class)));
+        evidence.put("facts",Map.of("receipt",s.get("isolationId"),"deployment","stable","status",200));
+        var rule = new HashMap<String,Object>(Map.of("rule","count","expected",2,"actual",2,"passed",true));
+        var pass = new AttemptApi.Result(unit,"PASS",List.of(rule),evidence,1L,null,null);
+        for (var key : List.of("source","attemptId","facts","fingerprint","traceId","expectedHash")) {
+            var value = evidence.remove(key);
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",pass));
+            evidence.put(key,value);
+        }
+        for (var key : List.of("rule","actual","expected","passed")) {
+            var value = rule.put(key,"invalid");
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",pass));
+            rule.put(key,value);
+        }
+        assertTrue(attempts.report(id,"one",pass));
+        assertFalse(attempts.report(id,"one",pass));
+        for (var other : units.subList(1,4)) {
+            attempts.claim(other,claim(other,1,"one"));
+            sql.update("UPDATE attempt SET lease_until=UTC_TIMESTAMP(3) WHERE execution_id=?",other);
+        }
+        attempts.reconcile();
+        assertEquals(3,get("/tasks/"+task).get("missing").asInt());
+    }
 
     AttemptApi.Claim claim(long unit, int generation, String worker) {
         long message = sql.queryForObject("SELECT id FROM outbox_event WHERE execution_id=? AND generation=?",
@@ -193,9 +259,17 @@ class ApiTest extends MysqlTest {
             assertThrows(io.evalgate.common.Problem.class, () -> attempts.inspect(old,winner.workerId(),true));
             attempts.reconcile();
             assertEquals("SKIP",attempts.claim(unit,winner).get("status"));
-            long next = Long.parseLong(attempts.claim(unit,claim(unit,2,"two")).get("attemptId").toString());
-            var pass = new AttemptApi.Result(unit,"PASS",java.util.List.of(java.util.Map.of("passed",true)),
+            var snapshot = attempts.claim(unit,claim(unit,2,"two"));
+            long next = Long.parseLong(snapshot.get("attemptId").toString());
+            var incomplete = new AttemptApi.Result(unit,"PASS",java.util.List.of(java.util.Map.of("passed",true)),
                     java.util.Map.of(),4L,null,null);
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(next,"two",incomplete));
+            var evidence = evidence(snapshot);
+            evidence.put("source","FIXTURE");
+            evidence.put("facts",Map.of("count",2));
+            evidence.put("fixtureHash",json.hash(Map.of()));
+            var pass = new AttemptApi.Result(unit,"PASS",List.of(Map.of("rule","count","expected",2,
+                    "actual",2,"passed",true)),evidence,4L,null,null);
             var conflict = new AttemptApi.Result(unit,"EXECUTION_ERROR",java.util.List.of(),
                     java.util.Map.of(),2L,"TIMEOUT",null);
             assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(next,"one",pass));

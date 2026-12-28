@@ -27,7 +27,8 @@ function Progress({ id }: { id: string }) {
       {query.error && <p role="alert">进度可能已过期，保留最近一次成功读数。</p>}
       <div className="row heading">
         <div><h1>任务 #{id} <Status value={task.status}/></h1>
-          <p>{info.suite}　·　每个场景重复 {task.repetitions} 次　·　{date(task.createdAt)} 创建</p>
+          <p>{info.snapshots.baseline?.configSnapshot.contract === 'http-v1' ? '实际 HTTP 请求' :
+            info.snapshots.baseline?.targetRef === 'fixture' ? '固定样本' : '来源待核对'}　·　{info.suite}　·　每个场景重复 {task.repetitions} 次　·　{date(task.createdAt)} 创建</p>
         </div>
         <div className="gate">门禁 <b>{task.verdict ?? '未计算'}</b>　费用 <b>未知</b></div>
       </div>

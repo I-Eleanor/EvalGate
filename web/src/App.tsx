@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Spin } from 'antd'
 import { ArrowRightOutlined, BranchesOutlined, DatabaseOutlined, SwapOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import { catalog, list, pending, projects, submit, summary, type Task } from './api'
+import { HttpCatalog } from './HttpCatalog'
 import { loadSample } from './sample'
 import { lazyTable, date, describe, Failure, Status, type Catalog } from './shared'
 
@@ -21,7 +22,7 @@ export function App() {
         </svg>EvalGate
       </Link>
       <Link className="nav" to="/">评测工作台</Link>
-      <span className="mode">固定样本环境</span>
+      <span className="mode">隔离测试环境</span>
     </div></header>
     <main className="wrap">
       <Suspense fallback={<Spin/>}>
@@ -38,7 +39,9 @@ function Workspace() {
   const [params, setParams] = useSearchParams()
   const client = useQueryClient()
   const all = useQuery(projects)
-  const current = all.data?.find(p => p.id === params.get('project')) ?? all.data?.[0]
+  const source = params.get('source')
+  const filtered = all.data?.filter(p => !source || (p.adapterKey === 'http-v1' ? 'http' : 'fixture') === source)
+  const current = filtered?.find(p => p.id === params.get('project')) ?? filtered?.[0]
   const seed = useMutation({
     mutationFn: loadSample,
     onSuccess: async id => {
@@ -52,19 +55,26 @@ function Workspace() {
   return <>
     <div className="row heading">
       <div><h1>版本评测</h1><p>用同一组场景对比两个版本，追踪每一次执行。</p></div>
-      {current && importButton}
+      {(current || source) && importButton}
     </div>
+    <HttpCatalog project={current?.adapterKey === 'http-v1' ? current.id : undefined}
+      select={project => setParams({ project })}/>
     <Failure error={all.error} retry={() => all.refetch()}/>
     <Failure error={seed.error}/>
     {all.isPending && <Spin/>}
+    {!!all.data?.length && <label className="project">评测来源
+      <select value={source ?? ''} onChange={e => setParams({ project: current?.id ?? '', source: e.target.value })}>
+        <option value="">全部来源</option><option value="http">实际 HTTP</option><option value="fixture">固定样本</option>
+      </select>
+    </label>}
     {current ? <>
       <label className="project">评测项目
-        <select value={current.id} onChange={e => setParams({ project: e.target.value })}>
-          {all.data?.map(p => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}
+        <select value={current.id} onChange={e => setParams({ project: e.target.value, source: source ?? '' })}>
+          {filtered?.map(p => <option key={p.id} value={p.id}>{p.adapterKey === 'http-v1' ? 'HTTP' : '固定样本'} · {p.name} · {p.code}</option>)}
         </select>
       </label>
       <Project key={current.id} id={current.id}/>
-    </> : all.isSuccess && <section className="panel welcome">
+    </> : source ? <p>此来源暂无项目。</p> : all.isSuccess && <section className="panel welcome">
       <div className="diagram" aria-hidden="true">
         <svg viewBox="0 0 300 132"><path d="M44 66h28c25 0 18-38 46-38h62c28 0 20 38 46 38h30M72 66c25 0 18 38 46 38h62c28 0 20-38 46-38"/>
           <circle cx="44" cy="66" r="10"/><circle cx="256" cy="66" r="10"/>
@@ -87,8 +97,8 @@ function Project({ id }: { id: string }) {
   return <>
     <Failure error={data.error} retry={() => data.refetch()}/>
     {data.isPending && <Spin/>}
-    {data.data && (data.data.versions.filter(v => v.targetRef === 'fixture').length < 2 || !data.data.suites.length
-      ? <p className="warning">需要两个固定样本版本和一个用例集。请载入固定样本，或通过公开 API 补全目录。</p>
+    {data.data && (data.data.versions.length < 2 || !data.data.suites.length
+      ? <p className="warning">请先登记两个版本并创建一个用例集。</p>
       : <Create key={data.dataUpdatedAt} id={id} data={data.data}/>)}
     <div className="row sub"><h2>任务历史</h2>
       <Button onClick={() => history.refetch()} loading={history.isFetching}>刷新列表</Button></div>
@@ -113,7 +123,7 @@ function Project({ id }: { id: string }) {
 function Create({ id, data }: { id: string, data: Catalog }) {
   const navigate = useNavigate()
   const client = useQueryClient()
-  const versions = data.versions.filter(v => v.targetRef === 'fixture')
+  const versions = data.versions
   const [saved, setSaved] = useState(pending)
   const prior = saved?.project === id ? saved.body : null
   const [base, setBase] = useState(prior?.baselineId ?? versions[0].id)
@@ -139,14 +149,15 @@ function Create({ id, data }: { id: string, data: Catalog }) {
       <select aria-label={title} value={value} onChange={e => change(e.target.value)}>
         {versions.map(v => <option value={v.id} key={v.id}>{v.label}</option>)}
       </select>
-      <small>版本 #{value} · 指纹 {version?.fingerprint.slice(0, 12)}</small>
+      <small>版本 #{value} · {version?.targetRef} · 指纹 {version?.fingerprint.slice(0, 12)}</small>
     </label>
   }
   return <form className="panel create" onSubmit={e => {
     e.preventDefault()
     if (valid && !send.isPending && (!saved || prior)) send.mutate()
   }}>
-    <h2>创建评测任务</h2>
+    <h2>创建评测任务 · {versions[0].targetRef === 'fixture' ? '固定样本' : '实际 HTTP'}</h2>
+    {versions[0].targetRef !== 'fixture' && <p>每次计划执行都会发送独立请求，超时不自动重放。</p>}
     <fieldset disabled={send.isPending || !!saved}>
       <div className="compare">
         {side('基线版本', base, setBase)}
@@ -156,7 +167,7 @@ function Create({ id, data }: { id: string, data: Catalog }) {
         {side('候选版本', candidate, setCandidate)}
       </div>
       <div className="settings">
-        <label>固定用例集<select value={suiteId} onChange={e => setSuite(e.target.value)}>
+        <label>用例集<select value={suiteId} onChange={e => setSuite(e.target.value)}>
           {data.suites.map(s => <option key={s.id} value={s.id}>{s.suiteKey} · v{s.revision} · {s.caseCount} 个场景</option>)}
         </select></label>
         <label>每个场景重复次数<input type="number" required min="1" step="1" max={Math.floor(5000 / suite.caseCount)}

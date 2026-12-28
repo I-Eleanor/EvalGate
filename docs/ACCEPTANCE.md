@@ -94,3 +94,5 @@ t = api(p+"/tasks",dict(baselineId=v["baseline"],candidateId=v["alias"],
 print(t["taskId"])
 '@ | python -
 ```
+
+本页为 07 原始验收。第二轮 09 的独立服务与证据校验另见[HTTP 实测](HTTP-09.md)，不改变历史结论。

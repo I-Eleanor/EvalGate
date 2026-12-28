@@ -50,24 +50,26 @@ jobs:
           npm run build
       - name: Generate temporary Compose database credentials
         run: |
-          for name in WORKER_TOKEN MQ_PASSWORD DB_PASSWORD DB_ROOT_PASSWORD; do
+          for name in EG_TARGET_DEMO WORKER_TOKEN MQ_PASSWORD DB_PASSWORD DB_ROOT_PASSWORD; do
             value=$(openssl rand -hex 24)
             echo "::add-mask::$value"
             echo "$name=$value" >> "$GITHUB_ENV"
           done
       - name: Validate Compose and start services
         run: |
-          docker compose -f deploy/compose.yaml config -q
-          docker compose -f deploy/compose.yaml up -d --build
+          docker compose -f deploy/compose.yaml -f deploy/http.yaml config -q
+          docker compose -f deploy/compose.yaml -f deploy/http.yaml up -d --build
       - name: Check live endpoints
         run: python deploy/smoke.py
       - name: Demonstrate the browser against the live fixture stack
         run: npm --prefix web run demo
+      - name: Check HTTP workbench, receipts, callback replay and canary
+        run: python deploy/verify_http.py
       - name: Run fixed samples through the queue
         run: python deploy/queue_smoke.py --interrupt-broker --crash
       - name: Container logs
         if: failure()
-        run: docker compose -f deploy/compose.yaml logs --tail 80
+        run: docker compose -f deploy/compose.yaml -f deploy/http.yaml logs --tail 80
       - name: Stop services
         if: always()
-        run: docker compose -f deploy/compose.yaml down
+        run: docker compose -f deploy/compose.yaml -f deploy/http.yaml down

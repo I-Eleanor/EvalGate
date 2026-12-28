@@ -27,6 +27,13 @@ class ApiErrors extends OncePerRequestFilter {
             trace = incoming;
         response.setHeader(TRACE, trace);
         request.setAttribute(TRACE, trace);
+        if (request.getMethod().equals("POST") || request.getMethod().equals("PUT")) {
+            long size = request.getContentLengthLong();
+            if (size < 0 || size > 1048576) {
+                response.setStatus(size < 0 ? 411 : 413);
+                return;
+            }
+        }
         chain.doFilter(request, response);
     }
 

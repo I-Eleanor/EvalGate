@@ -1,4 +1,8 @@
-# 通信协议 v1｜05 浏览器联调版
+# 通信协议 v1｜09 受控 HTTP
+
+优先采用[09 契约和复现](HTTP-09.md)。以下 02–05 示例保留演进背景，echo、sandbox 等未登记配置不再开放。公开目录和内部结果接口路径沿用。POST / PUT 需要 Content-Length，未提供返回 411，超过 1 MiB 返回 413。GET /api/v1/projects/targets 返回按目标引用索引的公开快照，未配置返回空对象。版本 POST 原样提交所选快照，禁止添加地址、请求头和凭证字段。内部 claim 增加 taskId、fingerprint。有效结果缺证返回 422 INVALID_EVIDENCE，基础类型或结论不合法返回 400。冲突与过期仍为 409。旧记录不回填。
+
+## 历史约定
 
 01 运行范围仅含 Java `GET /actuator/health` 和 FastAPI `GET /health`，健康契约为 HTTP 200 和 `{"status":"UP"}`。下述业务协议以后续阶段实现与契约测试为准。
 

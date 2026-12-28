@@ -38,3 +38,7 @@
 - outbox_event 从冻结的版本和场景重建定位消息，避免复制 JSON。READY 与 SENDING 复用 available_at 作为下次发送时间和锁到期时间。每次取一行，FOR UPDATE SKIP LOCKED，30 秒超时。send_count 同时校验发布者身份，防止旧确认覆盖新一轮状态。未确认退避 1 至 64 秒。成功为 SENT，过期或已失去投递意义为 CLOSED。
 - 认领、续租、回传及补偿先锁 execution，再取数据库时间。claim_id、lease_until 与 deadline_at 可空兼容 02 测试数据。新认领必须写全。current_attempt_id 与 final_attempt_id 都通过组合外键限制归属。只允许 SAFE 的首次 TIMEOUT 或丢失租约再发一代。首次已回传的异常保留在历史，第二次再超时则终结。租约耗尽且无可信结果记 MISSING。
 - 04 用每 15 秒独立扫描汇总任务，全部终结且含 MISSING 为 TIMED_OUT，否则为 FINISHED。门禁字段保留空值。回调提交与任务终态之间可能有短暂窗口。
+
+## 09｜沿用 V2
+
+不改历史迁移。app_version.config_snapshot 保存公开映射摘要、部署标识、协议、超时和重放上限或固定样本的行为标签与夹具摘要。fingerprint 覆盖适配器键、目标引用和快照。HTTP 用例入库前将策略收紧为 NEVER，dataset_hash 使用实际保存的场景。execution.isolation_id 作为独立操作键。attempt_result 保留来源、关联、摘要和白名单事实。旧指纹不能新建任务，历史报告只读，演示从新库开始。未做存量生产升级。
