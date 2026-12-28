@@ -4,7 +4,9 @@
 
 用固定场景比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**本轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。PRD 部分满足，发布建议仍需人工判读，费用未知。
+**[第二轮目标与验收](docs/ROUND2.md) · [08–14 路线图](docs/ROADMAP.md) · [当前交接](docs/HANDOFF.md)**。第二轮从独立会话 08 开始，以下是首轮已有能力。
+
+**首轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。PRD 部分满足，发布建议仍需人工判读，费用未知。
 
 [查看固定样本报告](docs/evidence/07-report.png) · [定位跨天重复](docs/evidence/07-alias.png) · [区分两次超时与一项异常](docs/evidence/07-timeout.png)
 
