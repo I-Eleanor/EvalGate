@@ -99,7 +99,7 @@ function Project({ id }: { id: string }) {
     {data.isPending && <Spin/>}
     {data.data && (data.data.versions.length < 2 || !data.data.suites.length
       ? <p className="warning">请先登记两个版本并创建一个用例集。</p>
-      : <Create key={data.dataUpdatedAt} id={id} data={data.data}/>)}
+      : <Create id={id} data={data.data}/>)}
     <div className="row sub"><h2>任务历史</h2>
       <Button onClick={() => history.refetch()} loading={history.isFetching}>刷新列表</Button></div>
     <Failure error={history.error}/>

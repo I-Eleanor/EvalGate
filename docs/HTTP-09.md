@@ -33,7 +33,7 @@ HTTP 无自动重放能力。超时回调终结为执行异常，租约过期无
 
 ## 2026-12-28 本机 Chrome 实测
 
-Windows、Docker Linux Server 29.10.2，Java 28961、Web 28963、Engine 28962。独立标准库[单位换算服务](../deploy/example.py)两实例，100 cm，预期 m=1、exact=true。基线 stable 全部通过。下列编号仅属于最后一次验收，调试批次不合并统计。
+Windows、Docker Linux Server 29.10.2，Java 28961、Web 28963、Engine 28962。独立标准库[单位换算服务](../deploy/example.py)两实例，100 cm，预期 m=1、exact=true。基线 stable 全部通过。下列编号仅属于本次归档验收，调试批次不合并统计。
 
 |任务|候选引用|消息 / 执行 / 尝试|页面与收件核对|
 |---|---|---|---|

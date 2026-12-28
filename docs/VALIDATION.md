@@ -143,3 +143,7 @@ sequenceDiagram
 2. 根目录 `engine/.venv/Scripts/python.exe -m pytest engine -q` 67 通过，含 16 条离线样本 3/7/6、配置漂移、无凭证、越界地址、超时范围、请求超 4096 字节、重复键及缺证。Web 下 npm.cmd run generate、test、run build 通过，11 项测试。根目录 python deploy/verify_06.py 只复算归档。
 3. 按 [README](../README.md#受控-http-演示) 使用随机凭证和隔离项目。Compose config -q、up -d --build、python deploy/smoke.py、python deploy/verify_http.py 通过。[逐条结果](HTTP-09.md)。最初两次脚本因标签和图标可访问名称定位失败，修正后重跑，按独立项目和 trace 隔离结果。没有把失败脚本的任务合入最终批次。
 4. `npm.cmd --prefix web run demo` 固定样本首次及重新载入均通过，同键 202 → 200。任务 33–35 验证双通过、新增失败、两次超时计一项。另在同一独占栈运行 `python deploy/queue_smoke.py --interrupt-broker --crash`，任务 20–24 验证停启、死信、重复与中断。暂存后和回调提交后中断各两次 REPORTED，执行中断一条 EXPIRED、两条 REPORTED。最终镜像更新后的完整故障流程由 CI 重跑。对照 Compose 项目名，使用两个配置 down -v --rmi local，检查项目标签无容器和卷。
+
+[首轮 09 CI](https://github.com/I-Eleanor/EvalGate/actions/runs/52302501458) 的第二个 HTTP 任务预期 1/1，页面实际 2/0。服务日志显示候选部署一直为 correct。原脚本只等通用成功文案，不能定位选错发生在登记还是提交。改为等待匹配显示名和引用的回执，核对登记 POST、候选卡片、任务两侧 ID 以及当前报告标题。移除以查询更新时间重新挂载表单的行为，避免刷新重置选择。保留原断言。
+
+修正后另起空库，未载入固定样本时，临时队列先于 Spring 首次发件绑定交换机会收到 NOT_FOUND。核对交换机名、类型与持久化参数后，脚本先幂等声明同一交换机，仍由 Java 创建正式路由并投递。空库直接运行 python deploy/verify_http.py，任务 1–8、16 条收件与重传核对通过。此轮编号与原归档分开。

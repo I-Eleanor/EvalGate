@@ -32,6 +32,8 @@ async def check():
         channel = await conn.channel()
         queue = await channel.declare_queue("eg09.audit", durable=True, arguments={"x-expires": 300000})
         if sys.argv[1] == "start":
+            # Spring declares its exchange lazily on the first published execution.
+            await channel.declare_exchange("evalgate.v1", aio_pika.ExchangeType.DIRECT, durable=True)
             await queue.purge()
             await queue.bind("evalgate.v1", routing_key="execution.run")
         else:

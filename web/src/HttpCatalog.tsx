@@ -40,7 +40,8 @@ export function HttpCatalog({ project, select }: { project?: string, select: (id
         await client.invalidateQueries({ queryKey: ['catalog', project] })
       }
       form.reset()
-      return { project: '项目已创建', version: '版本已登记', suite: '用例集已创建' }[form.name]
+      if (form.name === 'version') return '版本已登记 · ' + field(data, 'label') + ' → ' + field(data, 'target')
+      return form.name === 'project' ? '项目已创建' : '用例集已创建'
     },
   })
   function submit(e: React.FormEvent<HTMLFormElement>) {
