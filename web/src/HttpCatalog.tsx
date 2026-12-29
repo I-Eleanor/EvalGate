@@ -66,7 +66,7 @@ export function HttpCatalog({ project, select }: { project?: string, select: (id
             <label>版本显示名<input name="label" {...key}/></label>
             <Button htmlType="submit">登记版本</Button>
           </form>
-          <p>每个用例单独发布为一个关键用例集。两个 JSON 对象各含 1–32 个 32 位整数或布尔字段，预期逐字段严格相等。只填脱敏数据。</p>
+          <p>下方可创建单个关键用例。批量操作请展开「数据集」面板。两个 JSON 对象各含 1–32 个 32 位整数或布尔字段，预期逐字段严格相等。只填脱敏数据。</p>
           <form name="suite" onSubmit={submit}>
             <label>用例标识<input name="caseKey" {...key}/></label>
             <label>修订号<input name="revision" type="number" min="1" required defaultValue="1"/></label>

@@ -1,0 +1,2 @@
+{"caseKey":"one-meter","severity":"CRITICAL","input":{"cm":100},"expected":{"m":1,"exact":true}}
+{"caseKey":"partial","severity":"NORMAL","input":{"cm":250},"expected":{"m":2,"exact":false}}

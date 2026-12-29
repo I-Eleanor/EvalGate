@@ -31,6 +31,14 @@ interface CatalogMapper {
         """)
     void insertVersion(long project, Version v, String config, String hash);
 
+    record Published(String id, String hash, String rules) {}
+
+    @Select("""
+        SELECT CAST(id AS CHAR),dataset_hash,rules_version FROM suite_version
+        WHERE project_id=#{project} AND suite_key=#{key} AND revision=#{revision}
+        """)
+    Published published(long project, String key, int revision);
+
     @Insert("""
         INSERT INTO suite_version(project_id,suite_key,revision,dataset_hash,rules_version)
         VALUES(#{project},#{s.suiteKey},#{s.revision},#{hash},#{s.rulesVersion})

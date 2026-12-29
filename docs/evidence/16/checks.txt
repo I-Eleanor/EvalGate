@@ -1,0 +1,44 @@
+[java]
+IMPORT race {200=5, 201=1, 409=6} versions=1 cases=100
+IMPORT rejected lines 2..18; malformed UTF-8 line 2; no raw invalid content echoed
+IMPORT size 1048576 accepted 1048577 rejected; 500 accepted 501 rejected; replay=200 conflict=409
+IMPORT fault at 251 after 250 inserts: versions=0 cases=0 retry=251
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 28.52 s -- in io.evalgate.evaluation.ApiTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in io.evalgate.evaluation.QualityGateTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.811 s -- in io.evalgate.HealthTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[py]
+75 passed in 4.04s
+6 passed in 0.10s
+4 passed in 0.10s
+14 passed in 0.12s
+9 passed in 0.08s
+13 Counter({'PASS': 12, 'EXECUTION_ERROR': 11, 'BUSINESS_FAIL': 3})
+group 1 median/s 12.02 queue/run/end/quota [[4116, 7621], [128, 133], [4264, 7766], [0, 1]] errors 0 / 288
+group 2 median/s 21.5 queue/run/end/quota [[2266, 4183], [133, 145], [2435, 4339], [1, 13]] errors 0 / 288
+group 4 median/s 22.54 queue/run/end/quota [[1988, 3774], [213, 630], [2296, 4093], [85, 503]] errors 0 / 288
+13 Counter({'PASS': 12, 'EXECUTION_ERROR': 11, 'BUSINESS_FAIL': 3})
+29 reports, 16 HTTP and 26 app receipts matched
+10 gate reports match the session 12 matrix
+upgrade, pagination and six cleanup summaries checked
+10 target runs, 4 PASS / 4 BUSINESS_FAIL / 2 EXECUTION_ERROR
+[web]
+Contract stable
+Tests  15 passed (15)
+✓ built in 1.21s
+[live]
+OK http://127.0.0.1:28616/actuator/health
+OK http://127.0.0.1:29616/health
+OK http://127.0.0.1:25616/
+OK Chrome fixture demo, replay 202 -> 200, terminal polling stopped
+OK http://127.0.0.1:28616/actuator/health
+broker resume to observed terminal ms 22 32438
+broker resume to observed terminal ms 23 32500
+worker resume to observed terminal ms 24 8969
+saved 24 ['REPORTED', 'REPORTED']
+worker resume to observed terminal ms 25 7719
+committed 25 ['REPORTED', 'REPORTED']
+worker resume to observed terminal ms 26 68735
+executing 26 ['EXPIRED', 'REPORTED', 'REPORTED']
+Completed

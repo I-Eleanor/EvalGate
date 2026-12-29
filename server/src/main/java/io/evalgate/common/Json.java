@@ -38,12 +38,18 @@ public record Json(ObjectMapper mapper) {
         return json;
     }
 
+    private static final String SECRET = "(password|secret|apikey|accesskey|token|authorization|cookie|privatekey)";
+
+    // Import names are new public identifiers. Check the entire name, including prefixes.
+    public static boolean sensitive(String name) {
+        return name.replaceAll("[^A-Za-z]", "").matches("(?i).*" + SECRET + ".*");
+    }
+
     private void check(Object value, int depth) {
         if (depth > 32) throw Problem.invalid();
         if (value instanceof Map<?, ?> map) {
             map.forEach((key, child) -> {
-                String field = key.toString().replaceAll("[^A-Za-z]", "");
-                if (field.matches("(?i).*(password|secret|apikey|accesskey|token|authorization|cookie|privatekey)"))
+                if (key.toString().replaceAll("[^A-Za-z]", "").matches("(?i).*" + SECRET))
                     throw Problem.invalid();
                 check(child, depth + 1);
             });

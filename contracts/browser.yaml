@@ -10,6 +10,34 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: { $ref: '#/components/schemas/Target' } }
+  /projects/{project}/suites/preview:
+    post:
+      parameters:
+        - { name: project, in: path, required: true, schema: { type: string } }
+      requestBody: &jsonl
+        required: true
+        description: UTF-8 JSONL up to 1 MiB, 1–500 rows of caseKey, severity, input and expected (http-v1)
+        content:
+          application/x-ndjson:
+            schema: { type: string }
+      responses:
+        '200': { description: Validated cases or physical line errors, content: { application/json: { schema: { $ref: '#/components/schemas/Preview' } } } }
+        '413': { description: File exceeds 1 MiB }
+        default: { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /projects/{project}/suites/import:
+    post:
+      parameters:
+        - { name: project, in: path, required: true, schema: { type: string } }
+        - { name: suiteKey, in: query, required: true, schema: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' } }
+        - { name: revision, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 2147483647 } }
+        - { name: datasetHash, in: query, required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+      requestBody: *jsonl
+      responses:
+        '201': { description: Published, content: { application/json: { schema: { $ref: '#/components/schemas/Publication' } } } }
+        '200': { description: Reused, content: { application/json: { schema: { $ref: '#/components/schemas/Publication' } } } }
+        '413': { description: File exceeds 1 MiB }
+        '422': { description: Invalid lines, content: { application/json: { schema: { $ref: '#/components/schemas/Preview' } } } }
+        default: { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
   /projects/{project}/suites/{suite}/cases:
     get:
       parameters:
@@ -138,6 +166,27 @@ paths:
         'default': { description: Problem, content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 components:
   schemas:
+    Preview:
+      type: object
+      required: [cases, errors, datasetHash]
+      properties:
+        cases: { $ref: '#/components/schemas/Scenarios' }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [line, message]
+            properties:
+              line: { type: integer }
+              message: { type: string }
+        datasetHash: { type: [string, 'null'] }
+    Publication:
+      type: object
+      required: [id, datasetHash, created]
+      properties:
+        id: { type: string }
+        datasetHash: { type: string }
+        created: { type: boolean }
     Target:
       type: object
       required: [contract, deployment, mappingHash, timeoutMs, replay]

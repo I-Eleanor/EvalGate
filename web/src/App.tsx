@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Spin } from 'antd'
 import { ArrowRightOutlined, BranchesOutlined, DatabaseOutlined, SwapOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import { catalog, list, pending, projects, submit, summary, type Task } from './api'
+import { Datasets } from './Datasets'
 import { HttpCatalog } from './HttpCatalog'
 import { loadSample } from './sample'
 import { lazyTable, date, describe, Failure, Status, type Catalog } from './shared'
@@ -73,7 +74,7 @@ function Workspace() {
           {filtered?.map(p => <option key={p.id} value={p.id}>{p.adapterKey === 'http-v1' ? 'HTTP' : '固定样本'} · {p.name} · {p.code}</option>)}
         </select>
       </label>
-      <Project key={current.id} id={current.id}/>
+      <Project key={current.id} id={current.id} http={current.adapterKey === 'http-v1'}/>
     </> : source ? <p>此来源暂无项目。</p> : all.isSuccess && <section className="panel welcome">
       <div className="diagram" aria-hidden="true">
         <svg viewBox="0 0 300 132"><path d="M44 66h28c25 0 18-38 46-38h62c28 0 20 38 46 38h30M72 66c25 0 18 38 46 38h62c28 0 20-38 46-38"/>
@@ -87,7 +88,7 @@ function Workspace() {
   </>
 }
 
-function Project({ id }: { id: string }) {
+function Project({ id, http }: { id: string, http: boolean }) {
   const data = useQuery(catalog(id))
   const history = useQuery({
     queryKey: ['history', id], staleTime: 0,
@@ -97,13 +98,14 @@ function Project({ id }: { id: string }) {
   return <>
     <Failure error={data.error} retry={() => data.refetch()}/>
     {data.isPending && <Spin/>}
+    {http && data.data && <Datasets project={id} suites={data.data.suites}/>}
     {data.data && (data.data.versions.length < 2 || !data.data.suites.length
       ? <p className="warning">请先登记两个版本并创建一个用例集。</p>
       : <Create id={id} data={data.data}/>)}
     <div className="row sub"><h2>任务历史</h2>
       <Button onClick={() => history.refetch()} loading={history.isFetching}>刷新列表</Button></div>
     <Failure error={history.error}/>
-    <Table rowKey="taskId" className="panel" dataSource={history.data} scroll={{ x: 780 }}
+    <Table rowKey="taskId" className="panel" dataSource={history.data} scroll={{ x: 920 }}
       pagination={{ pageSize: 8, hideOnSinglePage: true, showSizeChanger: false }}
       locale={{ emptyText: '暂无任务，创建后可在这里重看报告' }} columns={[
         { title: '任务', render: (_, t) => <Link to={'/tasks/' + t.taskId}>#{t.taskId}</Link> },
@@ -111,6 +113,7 @@ function Project({ id }: { id: string }) {
           const info = describe(t, data.data)
           return <b>{info.base} → {info.candidate}</b>
         } },
+        { title: '用例集', render: (_, t) => describe(t, data.data).suite },
         { title: '状态', render: (_, t) => <Status value={t.status}/> },
         { title: '门禁建议', render: (_, t) => t.verdict ? <span className={'badge ' + t.verdict}>{t.verdict}</span> :
           t.status === 'RUNNING' || t.status === 'QUEUED' ? '等待汇总' : '未计算' },

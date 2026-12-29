@@ -77,7 +77,7 @@ public class Targets {
         return value instanceof Integer || value instanceof Boolean;
     }
 
-    private void fields(Map<String,Object> fields) {
+    static void fields(Map<String,Object> fields) {
         if (fields.isEmpty() || fields.size()>32) throw Problem.invalid();
         fields.forEach((name,value) -> {
             if (!name.matches("[a-zA-Z][a-zA-Z0-9_]{0,31}") || !scalar(value)

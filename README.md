@@ -4,7 +4,7 @@
 
 通过受控 HTTP 或固定样本比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**第三轮** · [v0.3 逐项标准](docs/ROUND3.md) · [源码审计](docs/AUDIT-15.md) · [当前交接](docs/HANDOFF.md)。以下为第二轮已交付能力，第三轮目标不计作已实现。
+**第三轮** · [v0.3 逐项标准](docs/ROUND3.md) · [源码审计](docs/AUDIT-15.md) · [当前交接](docs/HANDOFF.md)。[16 数据集导入与版本比较](docs/DATASETS-16.md)已接入工作台。后续目标见逐项标准。
 
 **[v0.2 端到端验收与三分钟演示](docs/DELIVERY-14.md) · [从空库复现、升级和清理](docs/REPRODUCE-14.md) · [运行证据](docs/evidence/14) · [交付边界](docs/HANDOFF.md)**
 
@@ -88,6 +88,10 @@ python deploy/smoke.py
 ```
 
 [GitHub Actions](.github/workflows/ci.yml) 在 main 推送及 PR 时执行三端验证、容器启动、HTTP 检查、浏览器演示和队列回归。仅运行 `config -q` 不能证明容器已启动。06 按实测摘要锁定镜像，压测专用覆盖文件不随默认 Compose 启动。多实例请使用[系统实验说明](docs/SYSTEM_TESTS.md)。
+
+## 批量导入与版本比较
+
+按下方受控 HTTP 演示启动，登记 stable 与 correct。在工作台展开「数据集」，下载 [UTF-8 JSONL 模板](web/public/dataset.jsonl)，上传预览后指定数据集标识和修订号，点「发布数据集」。同一标识用新修订号发布变更，通过版本列表核对差异，在「创建评测任务」选择具体修订。每版最多 500 条、1 MiB，只传脱敏数据。[逐行约束、验收与复现](docs/DATASETS-16.md)。
 
 ## 受控 HTTP 演示
 

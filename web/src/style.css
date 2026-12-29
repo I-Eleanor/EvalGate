@@ -122,3 +122,17 @@ article { border: 1px solid #dae3e8; border-radius: 10px; padding: 16px; margin-
 .connect form + form { border-top: 1px solid #dce4ea; }
 .connect button { height: 42px; }
 .connect [role=status] { color: #007568; }
+
+.datasets { padding: 16px 22px; margin: 0 0 20px; }
+.datasets summary { font-weight: 600; }
+.datasets h3 { margin: 16px 0 8px; }
+.datasets fieldset { display: grid; grid-template-columns: 2fr 1fr 3fr; gap: 16px; margin: 14px 0; }
+.datasets .warning { max-height: 240px; overflow: auto; }
+.datasets .preview, .diff-summary, .datasets [role=status] { color: #006951; padding: 6px 0; }
+.datasets form { border-bottom: 1px solid #dce4ea; margin-bottom: 12px; }
+.datasets .ant-table-wrapper { margin: 10px 0 16px; }
+@media (max-width: 700px) {
+  .datasets fieldset { grid-template-columns: minmax(0, 1fr); }
+  .datasets .ant-table-wrapper { overflow-x: auto; }
+  .datasets table { min-width: 490px; }
+}

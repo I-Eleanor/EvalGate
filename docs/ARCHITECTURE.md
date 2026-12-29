@@ -99,3 +99,7 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 [实验覆盖](../deploy/observe.yaml)保留 09 的版本登记、消息、正式消费者、单次 HTTP POST 和回调。eg-primary 使用[单位换算服务的子类](../deploy/observed_target.py)，在响应前写入实验账本，施加固定时延和上游配额。w1–w4 复用同一引擎镜像，每个实例两个槽位和一份独立卷。普通 Worker 与扩容组不同时消费。没有增加常驻服务、公开端点或应用仓库挂载。
 
 工单、行程和模型实验仍使用原配置。可选 Redis 令牌桶仅在显式配置的 Worker 内运行，在适配器校验通过后、HTTP 请求前取令牌。等待在执行总预算内，连接故障时关闭出站。Java 和 Worker 继续禁止 HTTP 场景重试。
+
+## 16｜导入和版本比较
+
+[工作台](../web/src/Datasets.tsx)仅在 HTTP 项目显示数据集面板。预览和发布发送原文件字节，避免浏览器解码替换坏字符或 JSON.parse 丢失重复字段。[Java 逐行读取](../server/src/main/java/io/evalgate/catalog/JsonLines.java)在事务外检查整批，发布再校验并绑定预览摘要。沿用 [Catalog](../server/src/main/java/io/evalgate/catalog/Catalog.java) 的单事务和只读分页。预览不持久化，浏览器不向本地存储写入文件。比较时检查页总数与版本用例数相等。调度、Worker 和报告继续使用原冻结版本。

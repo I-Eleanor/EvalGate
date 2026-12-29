@@ -156,3 +156,14 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 ## 14｜兼容检查
 
 [13 条旧 GET 的比较范围](evidence/14/upgrade.json)包括任务、报告、执行、尝试和目录。旧任务迁移后新增 gateScope 和 gate 均为 null。当前 Chrome 能区分旧报告与 gate-v2。[分页检查](../web/pages-demo.mjs)读取 100+20 对并下钻末页证据。未改变接口。
+
+## 16｜http-v1 数据集
+
+沿用同源前缀。请求体直接传 [JSONL](../web/public/dataset.jsonl) 字节，Content-Type 为 application/x-ndjson。保留 Content-Length 限制，超过 1,048,576 字节为 413。仅 http-v1 项目可用。项目不存在 404，固定样本项目 400。
+
+- POST `/projects/{project}/suites/preview` 返回 200。成功含 cases、datasetHash 和空 errors。失败仅给 errors 中的 line（从 1 开始）和固定提示 message，cases 为空，datasetHash 为 null。首行允许一个 UTF-8 BOM，支持 LF、CRLF 和可选的结尾换行。空白行拒绝，超过 500 行定位到 501 即停止。
+- POST `/projects/{project}/suites/import?suiteKey=units&revision=1&datasetHash=...` 重传完整文件。标识与 caseKey 沿用 1–64 位 ASCII 字母数字开头，后续可含点、下划线和短横线。禁止敏感标识。revision 范围 1–2147483647。无效参数 400，文件错误 422 返回预览错误结构。PREVIEW_CHANGED 和 VERSION_CONFLICT 均为 409，分别需要重新确认文件和另选修订号。首次 201、同内容 200，响应含字符串 id、datasetHash 和布尔 created。
+- 每行恰含 caseKey、severity、input、expected。等级 CRITICAL 或 NORMAL。两对象各 1–32 个字段，名称按 Targets.fields 校验，值限有符号 32 位整数或布尔。拒绝敏感字段、重复 JSON 属性、重复用例标识和行尾额外值。服务端固定 equals-v1、none、NEVER。
+- 版本列表和逐版用例沿用 GET suites 及 suites/{suite}/cases。比较只读同一项目与 suiteKey 下两个版本，浏览器读取全部分页后按大小写敏感的 caseKey 配对。原 JSON POST suites 仍创建一次，重复返回 409。任务协议不变。
+
+[契约](../contracts/browser.yaml) · [操作与验证](DATASETS-16.md)

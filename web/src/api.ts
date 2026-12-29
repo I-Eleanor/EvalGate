@@ -20,8 +20,8 @@ export async function request<T>(path: string, signal?: AbortSignal, body?: obje
     const response = await fetch('/api/v1' + path, {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       method: body ? 'POST' : 'GET',
-      headers: body ? { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) } : {},
-      body: JSON.stringify(body),
+      headers: body instanceof Blob ? { 'Content-Type': 'application/x-ndjson' } : body ? { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) } : {},
+      body: body instanceof Blob ? body : JSON.stringify(body),
     })
     if (!response.ok) {
       const error: Partial<Schema['Problem']> = await response.json().catch(() => ({}))

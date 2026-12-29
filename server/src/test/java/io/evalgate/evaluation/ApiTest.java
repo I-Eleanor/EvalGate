@@ -79,6 +79,173 @@ class ApiTest extends MysqlTest {
         suite = create(project + "/suites", dataset(CASE));
     }
 
+    @Nested
+    class Imports {
+        String root;
+        final String row = """
+            {"caseKey":"c1","severity":"CRITICAL","input":{"cm":100},"expected":{"m":1,"exact":true}}
+            """;
+
+        @BeforeEach
+        void httpProject() throws Exception {
+            root = "/projects/" + create("/projects", json.encode(Map.of("code","batch-"+UUID.randomUUID(),
+                    "name","import","adapterKey","http-v1"))) + "/suites";
+        }
+
+        HttpResponse<String> upload(String path, byte[] bytes) throws Exception {
+            var req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1"+path))
+                    .header("Content-Type","application/x-ndjson").timeout(Duration.ofSeconds(30))
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(bytes)).build();
+            return client.send(req,HttpResponse.BodyHandlers.ofString());
+        }
+
+        JsonNode preview(String file) throws Exception {
+            return expect(200, upload(root+"/preview",file.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        }
+
+        String publish(String hash) {
+            return root+"/import?suiteKey=units&revision=1&datasetHash="+hash;
+        }
+
+        String rows(int count) {
+            return java.util.stream.IntStream.rangeClosed(1,count)
+                    .mapToObj(i -> row.replace("c1","c"+i)).collect(java.util.stream.Collectors.joining());
+        }
+
+        @Test
+        void strictLinesAndRedaction() throws Exception {
+            String bad = row + row + "\n{private-marker\n" + row.replace("100","2147483648")
+                    + row.replace("cm","api_key_value") + row.replace("100","false,\"cm\":1")
+                    + row.replace("100","\"private-marker\"") + row.replace("100","1.3")
+                    + row.replace("100","null") + row.replace("CRITICAL","unknown")
+                    + row.replace("cm","url") + row.strip()+row + row.replace("\"c1\"","2")
+                    + row.replace("c1","c2").replace("100","[]") + row.replace("c1","c3").replace("m\":1,","token\":1,")
+                    + row.replace("c1","c4").replace("100","{}") + row.replace("c1","c5").replace("100","1},\"extra\":{\"x\":1");
+            var check = preview(bad);
+            assertTrue(check.get("cases").isEmpty());
+            assertTrue(check.get("datasetHash").isNull());
+            assertFalse(check.toString().contains("private-marker"));
+            assertFalse(check.toString().contains("api_key"));
+            assertEquals(17,check.get("errors").size(),check.toString());
+            for (int i=0;i<17;i++) assertEquals(i+2,check.get("errors").get(i).get("line").asInt());
+            assertTrue(check.at("/errors/0/message").asString().contains("第 1 行"));
+            assertEquals(check, expect(422,upload(publish("bad"),bad.getBytes())));
+            var invalid = (row+"xx\n"+row.replace("c1","ok")).getBytes();
+            invalid[row.length()] = (byte)0xff;
+            assertEquals(2,expect(200,upload(root+"/preview",invalid)).at("/errors/0/line").asInt());
+            System.out.println("IMPORT rejected lines 2..18; malformed UTF-8 line 2; no raw invalid content echoed");
+            assertEquals(1,preview("").at("/errors/0/line").asInt());
+            expect(400,upload(project+"/suites/preview",row.getBytes()));
+            assertTrue(get(root).get("items").isEmpty());
+        }
+
+        @Test
+        void compatibleSinglePublishAndStrictImport() throws Exception {
+            var check = preview(row);
+            var hash = check.get("datasetHash").asString();
+            String single = """
+                {"suiteKey":"units","revision":1,"rulesVersion":"equals-v1","cases":%s}
+                """.formatted(check.get("cases"));
+            String id = create(root,single);
+            assertEquals(id,expect(200,upload(publish(hash),row.getBytes())).get("id").asString());
+            expect(409,request(root,single,null));
+            create(root,single.replace("units","metrics").replace("cm","tokenCount"));
+            assertEquals(1,preview(row.replace("cm","tokenCount")).at("/errors/0/line").asInt());
+            assertEquals(1,preview(row.replace("c1","secret-ID")).at("/errors/0/line").asInt());
+            expect(400,upload(publish(hash).replace("units","api_key"),row.getBytes()));
+            expect(400,upload(publish(hash).replace("revision=1","revision=0"),row.getBytes()));
+            var fields = new TreeMap<String,Integer>();
+            for (int i=1;i<=32;i++) fields.put("n"+i,i);
+            assertEquals(1,preview(row.replace("{\"cm\":100}",json.encode(fields))).get("cases").size());
+            fields.put("n33",33);
+            assertEquals(1,preview(row.replace("{\"cm\":100}",json.encode(fields))).get("errors").size());
+            assertEquals(2,get(root).get("items").size());
+        }
+
+        @Test
+        void boundsAndSnapshots() throws Exception {
+            var max = rows(500);
+            var check = preview(max);
+            assertEquals(500,check.get("cases").size());
+            var hash = check.get("datasetHash").asString();
+            assertEquals(501,preview(rows(501)).at("/errors/0/line").asInt());
+            expect(422,upload(publish(hash),rows(501).getBytes()));
+            assertEquals(413,upload(root+"/preview",new byte[1048577]).statusCode());
+            assertEquals(413,upload(publish(hash),new byte[1048577]).statusCode());
+            assertEquals(hash,preview(" ".repeat(1048576-max.length())+max).get("datasetHash").asString());
+            assertEquals("PREVIEW_CHANGED",expect(409,upload(publish(hash),row.getBytes())).get("code").asString());
+            assertTrue(get(root).get("items").isEmpty());
+            var id = expect(201,upload(publish(hash),max.getBytes())).get("id").asString();
+            var before = get(root);
+            assertEquals(500,before.at("/items/0/caseCount").asInt());
+            assertEquals(hash,before.at("/items/0/datasetHash").asString());
+            var formatted = "\uFEFF"+max.replace("\n","\r\n").replace("\"m\":1,\"exact\":true","\"exact\":true,\"m\":1");
+            assertEquals(id,expect(200,upload(publish(hash),formatted.getBytes(java.nio.charset.StandardCharsets.UTF_8))).get("id").asString());
+            assertEquals("VERSION_CONFLICT",expect(409,upload(publish(preview(row).get("datasetHash").asString()),
+                    row.getBytes())).get("code").asString());
+            assertEquals(before,get(root));
+            assertEquals("NEVER",get(root+"/"+id+"/cases").at("/items/0/replayPolicy").asString());
+            expect(404,request(project+"/suites/"+id+"/cases",null,null));
+            System.out.println("IMPORT size 1048576 accepted 1048577 rejected; 500 accepted 501 rejected; replay=200 conflict=409");
+            assertEquals(500,sql.queryForObject("SELECT COUNT(*) FROM case_item WHERE suite_version_id=?",Integer.class,id));
+        }
+
+        @Test
+        void oneWinnerAcrossTwelveConcurrentImports() throws Exception {
+            var gate = new java.util.concurrent.CyclicBarrier(12);
+            var files = List.of(rows(100),rows(100).replace("CRITICAL","NORMAL"));
+            var hashes = List.of(preview(files.get(0)).get("datasetHash").asString(),
+                    preview(files.get(1)).get("datasetHash").asString());
+            var codes = new TreeMap<Integer,Integer>();
+            var ids = new HashSet<String>();
+            try (var pool = java.util.concurrent.Executors.newFixedThreadPool(12)) {
+                var futures = java.util.stream.IntStream.range(0,12).mapToObj(i -> pool.submit(() -> {
+                    gate.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                    return upload(publish(hashes.get(i%2)),files.get(i%2).getBytes());
+                })).toList();
+                for (int i=0;i<12;i++) {
+                    var response = futures.get(i).get();
+                    int code = response.statusCode();
+                    codes.merge(code,1,Integer::sum);
+                    if (code == 409) assertEquals("VERSION_CONFLICT",expect(409,response).get("code").asString());
+                    else {
+                        var result = expect(code == 201 ? 201 : 200,response);
+                        assertEquals(code == 201,result.get("created").asBoolean());
+                        assertEquals(hashes.get(i%2),result.get("datasetHash").asString());
+                        ids.add(result.get("id").asString());
+                    }
+                }
+            }
+            assertEquals(Map.of(201,1,200,5,409,6),codes);
+            assertEquals(1,ids.size());
+            assertEquals(1,get(root).get("items").size());
+            assertEquals(100,get(root).at("/items/0/caseCount").asInt());
+            System.out.println("IMPORT race "+codes+" versions=1 cases=100");
+        }
+
+        @Test
+        void rollbackAfter250InsertsAndRetry() throws Exception {
+            var data = rows(251).replace(":\"c", ":\"fault-c");
+            var path = publish(preview(data).get("datasetHash").asString());
+            int count = sql.queryForObject("SELECT COUNT(*) FROM case_item",Integer.class);
+            // Test-only uniqueness violation on c251 after the first 250 distinct inserts.
+            sql.execute("""
+                CREATE UNIQUE INDEX import_fault ON case_item
+                (suite_version_id, (CASE WHEN case_key IN ('fault-c250','fault-c251') THEN 1 ELSE NULL END))
+                """);
+            try {
+                assertEquals("ALREADY_EXISTS",expect(409,upload(path,data.getBytes())).get("code").asString());
+                assertTrue(get(root).get("items").isEmpty());
+                assertEquals(count,sql.queryForObject("SELECT COUNT(*) FROM case_item",Integer.class));
+            } finally {
+                sql.execute("DROP INDEX import_fault ON case_item");
+            }
+            expect(201,upload(path,data.getBytes()));
+            assertEquals(251,get(root).at("/items/0/caseCount").asInt());
+            System.out.println("IMPORT fault at 251 after 250 inserts: versions=0 cases=0 retry=251");
+        }
+    }
+
     @Test
     void catalogPaginationAndSnapshots() throws Exception {
         assertFalse(get("/projects").get("items").isEmpty());
