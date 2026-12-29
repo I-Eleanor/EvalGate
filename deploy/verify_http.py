@@ -14,7 +14,10 @@ marker = os.environ.get("EG_TARGET_DEMO", os.getenv("EG_TARGET_APPS", "")).encod
 
 def checked(*args):
     data = subprocess.check_output(lab + list(args))
-    assert marker and marker not in data and b"response-private-marker" not in data, "credential canary exposed"
+    markers = [marker, b"response-private-marker"] + [
+        os.environ[k].encode() for k in ("WORKER_TOKEN", "DB_PASSWORD", "DB_ROOT_PASSWORD", "MQ_PASSWORD")
+        if os.getenv(k)]
+    assert all(value and value not in data for value in markers), "credential canary exposed"
     return data
 
 
@@ -23,9 +26,9 @@ def mysql(sql):
                    'MYSQL_PWD="$MYSQL_PASSWORD" mysql -N -uevalgate evalgate -e "$1"', "mysql", sql)
 
 
-def capture(mode):
+def capture(mode, worker="worker", options=()):
     # A separate short-lived binding observes copies without touching the work queue.
-    return checked("exec", "-T", "worker", "/app/.venv/bin/python", "-c", """
+    data = checked(*options, "exec", "-T", worker, "/app/.venv/bin/python", "-c", """
 import asyncio, json, os, sys, aio_pika
 async def check():
     async with await aio_pika.connect(host="rabbit", login="evalgate", password=os.environ["MQ_PASSWORD"]) as conn:
@@ -40,11 +43,20 @@ async def check():
             while (msg := await queue.get(fail=False)) is not None:
                 assert all(v.encode() not in msg.body for k,v in os.environ.items() if k.startswith("EG_TARGET_"))
                 item = json.loads(msg.body)
-                print(item["messageId"], item["traceId"])
+                print(item["messageId"], item["traceId"], msg.body.hex())
                 await msg.ack()
             await queue.delete()
 asyncio.run(check())
 """, mode)
+    output = []
+    for line in data.splitlines():
+        message, trace, encoded = line.split()
+        body = bytes.fromhex(encoded.decode())
+        assert all(os.environ[k].encode() not in body for k in
+                   ("WORKER_TOKEN", "DB_PASSWORD", "DB_ROOT_PASSWORD", "MQ_PASSWORD") if os.getenv(k))
+        assert marker not in body and b"response-private-marker" not in body
+        output.append(message+b" "+trace)
+    return b"\n".join(output)
 
 
 def replay_result(attempt, execution):

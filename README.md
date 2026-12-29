@@ -6,6 +6,8 @@
 
 **[08 技术审计与验收基线](docs/AUDIT-08.md) · [第二轮目标](docs/ROUND2.md) · [08–14 路线图](docs/ROADMAP.md) · [当前交接](docs/HANDOFF.md)**。[09 HTTP 接入与实测](docs/HTTP-09.md) · [可复制演示](#受控-http-演示)。**[10 双应用工作台实测与复跑](docs/APPS-10.md)** · [逐次证据](docs/evidence/10-apps.jsonl)。**[11 Flash 真实配对实验](docs/MODEL-11.md)** · [24 次脱敏调用](docs/evidence/11-model.jsonl)。
 
+**[13 受控 HTTP 故障与扩容复验](docs/OBSERVE-13.md)** · [七批对账](docs/evidence/13-fault.jsonl) · [各轮原始数据](docs/evidence/13-perf.jsonl)。根目录执行 `python deploy/check13.py` 离线复算。服务运行时用 `python deploy/observe.py` 检查消费者、积压、死信和暂存，追加任务号查看各代执行。故障与性能驱动仅供全新独占实验项目。
+
 **[12 自动质量门禁与报告](docs/GATE-12.md)** · [Chrome 混合批次](docs/evidence/12-gate.png) · [十批持久化报告](docs/evidence/12-gate.jsonl)。Java 根据最终断言给出 PASS、REVIEW 或 BLOCK，支持从原因直达执行证据，仅提供建议。
 
 **首轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。首轮当时依赖人工判读。平台费用未知。

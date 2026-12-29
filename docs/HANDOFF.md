@@ -1,19 +1,21 @@
-# 12 已完成｜13 待新对话开始
+# 13 已完成｜14 待新对话开始
 
-2026-12-29 · I-Eleanor/EvalGate · main · 输入 3203a77，交付版本以 git log -1 -- docs/HANDOFF.md 及对应 GitHub Actions 核对。
+2026-12-29 · I-Eleanor/EvalGate · main · 输入 3b9fac8。交付版本用 git log -1 -- docs/HANDOFF.md 定位，核对对应 GitHub Actions。
 
-[12 策略与演示](GATE-12.md) · [实测报告](evidence/12-gate.jsonl) · [断言摘录](evidence/12-attempts.jsonl) · [验证](VALIDATION.md) · [风险](KNOWN_ISSUES.md) · [学习档案](learning/12-gate.md)
+[13 手册与复跑](OBSERVE-13.md) · [故障](evidence/13-fault.jsonl) · [性能](evidence/13-perf.jsonl) · [验证](VALIDATION.md) · [限制](KNOWN_ISSUES.md) · [练习](learning/13-observe.md)
 
-Java 终态事务保存 gate-v2 和配对依据。旧 v1 保留空建议。10 批矩阵两次通过，含混合阻断、持久化、迟到与重传。Java 17、引擎 71、部署测试 20、Web 12 项通过。双应用 Chrome 13 批，独立 HTTP 8 批，固定样本和队列故障复验通过。两个独占栈已清理。模型仅离线复算，无新增付费授权。未做正式压测或实际发布。
+Java 发布、回调和收尾日志串联 Worker、目标与暂存。python deploy/observe.py 在运行中的普通栈读取队列和积压，追加 taskId 查追踪。python deploy/check13.py 在根目录离线复算，不需要容器或凭证。
 
-13 的入口为 [08 审计](AUDIT-08.md) A10–A11 与第 4 节，沿 [09](HTTP-09.md) 受控路径验证。先按 [README](../README.md) 构建，再在全新独占栈运行 smoke.py、verify_http.py 和 verify_gate.py。旧 06 模拟实验只作参照，旧 probe 不在当前清单。勿在共享环境运行故障脚本。
+七批故障 14 笔实际写入，11 通过、1 执行异常、2 已解释缺失，重复生效与未解释丢失均为 0。隔离卷销毁前记录非法消息死信 1、旧回调 REVIEW 1。正式扩容九批，1/2/4 Worker 中位 12.02/21.50/22.54 项每秒。单独关闭限流对照 48/96 被拒。仅是单机受控 HTTP。未测最大批次、真实模型容量或生产恢复。
 
-## 会话 13 完整开场白
+Java 17、引擎 75、部署 29、Web 12 项通过。V2 → V3 旧报告与重启、固定样本、Chrome、队列、独立 HTTP 8 批、双应用 13 批和门禁 10 批复跑通过。会话 11 只做离线复算。所有本次独占栈已清理。14 的入口为 [ROUND2](ROUND2.md) 与 [AUDIT-08](AUDIT-08.md) A12，先按 [README](../README.md) 干净复现。CI 只复算 13 归档，真实故障和性能驱动须分开在全新独占项目运行。
 
-继续开发 I-Eleanor/EvalGate，目录 D:\codex\internship\EvalGate-work，分支 main。首轮 5f6c952，第二轮规划 8fe50a4，审计 1715a26，HTTP e01c987，双应用 a0866a9，模型封存 8cda1c4、归档 f270867、修复 3203a77。会话 12 交付版本用 git log -1 -- docs/HANDOFF.md 定位。先核对 git status -sb、git log -1、远程 main 和对应最新 GitHub Actions，确认会话 12 已同步且验收通过。
+## 会话 14 完整开场白
 
-阅读 AGENTS.md、README.md、docs 下 HANDOFF、PROGRESS、ROADMAP、KNOWN_ISSUES、PRD、ROUND2、ACCEPTANCE、AUDIT-08（重点 A10、A11 和会话 13 验收表）、HTTP-09、APPS-10、MODEL-11、GATE-12、ARCHITECTURE、DECISIONS、DATABASE、API、VALIDATION、SYSTEM_TESTS、learning/11-model、learning/12-gate，以及仓库上一级 EvalGate-HANDOFF.local.md（仅本地读取，禁止公开）。核对源码、接口契约、部署、测试和历史证据。
+继续开发 I-Eleanor/EvalGate，目录 D:\codex\internship\EvalGate-work，分支 main。首轮 5f6c952，第二轮规划 8fe50a4，审计 1715a26，HTTP e01c987，双应用 a0866a9，模型封存 8cda1c4、归档 f270867、日志修复 3203a77，门禁 3b9fac8。会话 13 交付版本用 git log -1 -- docs/HANDOFF.md 定位。先核对工作区、远程 main 和对应最新 GitHub Actions。
 
-本对话只做第二轮会话 13「可观测性、故障与性能复验」。由你主导设计、实现、测试和验收，简述重要决策的理由、备选与代价。沿 09 受控 HTTP 路径串起任务、消息、尝试、目标收件和回调，检查日志与凭证边界。独占隔离环境注入 MQ 中断、Worker 退出、写后响应丢失、回调丢确认、旧结果迟到、共享限流不可用，记录恢复时间、重复生效与未解释丢失，后两者均须为零，未决项可对账。按证据修复可靠性问题。固定机器、输入、配额和延迟，使用真实 HTTP 传输与受控外部依赖，1/2/4 个 Worker 各至少三轮，保留吞吐、排队、端到端 P95、异常率、资源限制和原始脱敏数据。不得宣称生产容量或真实模型吞吐。
+阅读 AGENTS.md、README.md、docs 下 HANDOFF、PROGRESS、ROADMAP、KNOWN_ISSUES、PRD、ROUND2、ACCEPTANCE、AUDIT-08（重点 A12 和会话 14 验收条件）、HTTP-09、APPS-10、MODEL-11、GATE-12、OBSERVE-13、ARCHITECTURE、DECISIONS、DATABASE、API、VALIDATION、SYSTEM_TESTS、learning/11-model、learning/12-gate、learning/13-observe，以及上一级 EvalGate-HANDOFF.local.md（仅本地读取，禁止公开）。核对相关源码、接口契约、测试、部署和历史证据。
 
-保持 EvalGate 独立通用，两原应用仓库只读。保留三端、固定样本、Chrome、队列故障、独立 HTTP、双应用、会话 11 归档离线复算和 gate-v2 矩阵回归。跨批实验按 side 识别。禁止复用模型授权或自动调用真实模型，禁止泄露凭证、生产操作、自动发布、额外拆微服务或进入 14。更新设计、契约、风险、验证、学习档案、进度和交接。提交并同步 GitHub，核对远程版本及 CI。未通过留在 13，通过后给出会话 14 完整开场白。只做本阶段，完成后停下并提醒我换对话。
+本对话只做第二轮会话 14「端到端产品验收与交付」。请主导技术验收和必要修复，说明关键取舍。用干净检出和空库按公开说明独立构建启动，确认第三个受控 HTTP 目标无需两个旧仓库。逐条对照 v0.2，复跑三端、固定样本、Chrome、队列故障、09 独立 HTTP、10 两个应用的隔离工作台流程、12 门禁矩阵，核对历史数据升级、重启读取、接口兼容、清理与 13 故障及性能证据。只在全新独占隔离环境做故障注入。会话 11 只允许离线复算，跨批按 side 分组，各 12/12、12 对未变化，未观察到业务改善。分清实际运行与归档、模拟依赖与模型、缺失与未解释丢失。
+
+逐项记录命令、版本、预期、实际和证据位置，归档演示、复现、升级、清理、限制与个人贡献，更新验收、验证、风险、学习档案、进度和交接。保持平台独立通用，两原应用只读。禁止复用模型授权或发起真实模型调用、泄露凭证、操作生产、自动发布、将隔离数据外推、额外拆服务或增加新阶段。提交并同步 GitHub，核对远程版本和 CI。未通过留在 14，全部通过后按 AGENTS.md 使用本轮结束标志。只做本阶段，完成后停下并提醒我换对话，不自动开启下一轮。

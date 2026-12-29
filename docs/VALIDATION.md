@@ -178,3 +178,25 @@ Windows，复用本机 Linux Docker 29.10.2 与 Chrome。输入 main 3203a77，�
 | 队列 | python deploy/queue_smoke.py --interrupt-broker --crash 任务 24–28。停启后 BLOCK、REVIEW。暂存中断与回调确认丢失各两次 REPORTED，执行中断一条 EXPIRED 两条 REPORTED，均保留 BLOCK。检查死信和暂存清空 |
 | 双应用 | 另用 apps.yaml，端口 29371–29373，按 [10](APPS-10.md) 跑 smoke.py、verify_apps.py 与 check_apps.py。复用独立固定提交实验环境，13 批 26 执行，12 通过、3 业务失败、11 执行异常。Chrome 逐批检查，MySQL 共 3 BLOCK、8 REVIEW、2 PASS。仅模拟依赖，未重跑原项目完整测试 |
 | 清理及限制 | 按项目标签核实，分别 down -v --rmi local，两套栈均无残留容器、网络、卷。保留 Docker 后台与独立应用依赖。未做正式压测、生产回退、生产发布或真实费用验证。远端 CI 以交付 SHA 的 Actions 为准 |
+
+## 13｜2026-12-29 受控 HTTP 复验
+
+Windows、Docker Desktop Linux Server 29.10.2，按 README 使用本机 JDK 21、Python 3.12、uv 0.14.0、Node 24 和指定 Chrome。开始时 git status -sb 干净，git ls-remote origin refs/heads/main 与 HEAD 均为 3b9fac8，最新 [Actions 52452758908](https://github.com/I-Eleanor/EvalGate/actions/runs/52452758908) 成功。直连失败后使用已有本机代理，仅对命令生效。各栈使用独立随机凭证、端口、空卷和项目名。
+
+| 范围 | 实际执行与结果 |
+|---|---|
+| Java 和 Web | server 下 mvnw.cmd -B -ntp -o clean verify，Testcontainers MySQL 等 17 项通过，JAR 构建成功。web 下 npm.cmd ci --offline --prefix ../contracts、npm.cmd ci --offline、npm.cmd run generate、git diff --exit-code -- src/api.gen.ts、npm.cmd test、npm.cmd run build 成功，12 项。保留用户 npm store 配置告警 |
+| 旧库与 Chrome | git archive 3203a77 到临时目录，旧 JAR、worker 和全新 29411–29413 栈运行旧 queue_smoke.py 生成两批报告。停止旧 worker、server，当前 compose.yaml + http.yaml 原卷 up -d --build，Flyway V3 迁移日志确认。smoke.py 通过。node web/gate-demo.mjs legacy 1 2 在升级后和后续重启后各一次，旧门禁为空 |
+| 固定样本与 HTTP | npm.cmd --prefix web run demo 任务 3–5。python deploy/verify_http.py 任务 6–13，16 份绑定副本与实际收件，逐项重传。python deploy/verify_gate.py 任务 14–23，十批矩阵、28 条重传、迟到拒绝、server 重启、数据库、API 和 Chrome 同值 |
+| 队列 | python deploy/queue_smoke.py --interrupt-broker --crash 任务 24–28。MQ 恢复到观察终态分别 18969、34312 ms，落盘后、提交后、执行中退出分别 8906、6797、68672 ms。末项 1 EXPIRED、2 REPORTED。python deploy/observe.py 5 能读到同一执行两代 TIMEOUT，消费者 1、死信 1、无积压或暂存。全栈共 27 FINISHED、1 TIMED_OUT |
+| 双应用 | 29421–29423，独立 apps.yaml 栈。按 [10](APPS-10.md) 以引擎虚拟环境执行 smoke.py、verify_apps.py 和 check_apps.py，复用两份固定提交的独立依赖。13 批 26 项，12 通过、3 业务失败、11 异常，3 BLOCK、8 REVIEW、2 PASS。消费、暂存及应用目录清理通过。未修改原仓库，未重跑其完整测试 |
+| 可观测性和故障 | 未校验的 message_id 在畸形消息日志中复现合成标记，修复并加测试。29431–29433 首次七组故障执行后，汇总遗漏 sql 导入，未收作正式数据。修复后用 29451–29453 新项目从空库完整重跑，实际结果见[逐项对账](OBSERVE-13.md)。14 条有效消息，12 项结果，2 项明确过期，重复生效及未解释丢失均 0 |
+| 性能准备 | 29441–29443 预跑 4 实例，96 次收件通过，验证 Compose stats 与独占卷后清理。另建空库 29461–29463，用最终 perf13.py 预热、轮转和对照，独立于预跑数据。所有实验均为合成输入和本机内网传输 |
+
+### 13 复算及边界
+
+- engine 下 uv sync --locked --offline、uv run --frozen pytest -q 通过 75 项。uv run --frozen python -m evalgate.samples 输出 3 通过、7 业务失败、6 异常。部署测试 targets/test_online.py 6 项，test_model.py 和 test_observe.py 合计 23 项通过。覆盖鉴权失败非零退出、日志标记、限流不可用无出站和归档变异。
+- python deploy/verify_06.py、引擎环境下 check_apps.py、check_model.py 离线通过。会话 11 的 24 条真实调用按 side 复核，两侧各 12/12，12 对不变，未见业务改善，无新增调用或费用授权。
+- python deploy/fault13.py、python deploy/perf13.py 与 python deploy/check13.py 通过。[原始数据和计算口径](OBSERVE-13.md)。1/2/4 实例各三轮，每批 96 项，中位 12.02/21.50/22.54 项每秒。单独不限流组 48/96 被拒，合计 1056 个操作全部对上。未把单机实验写作生产能力。
+
+清理前，正式性能栈的 4 个消费者、全部独占暂存、队列和活动任务已核实，积压、未确认、死信及未回传均为 0。逐项目执行 down -v --rmi local（扩容组包含 --profile trial），核对 Compose 标签及 eg13 前缀，容器、网络、卷无残留。保留 Docker 后台和原有应用实验依赖。CI 状态以交付 SHA 对应的 Actions 为准。

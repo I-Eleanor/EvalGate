@@ -1,5 +1,11 @@
 """One Redis bucket per trusted target and quota reference. Never store a key or prompt."""
 import asyncio
+import logging
+import os
+
+from redis.asyncio import Redis
+from redis.backoff import NoBackoff
+from redis.asyncio.retry import Retry
 
 from redis.exceptions import RedisError
 
@@ -42,3 +48,27 @@ async def acquire(redis, bucket: str, rate: int, burst: int, deadline: float) ->
                 return granted, errors
             await asyncio.sleep(wait / 1_000_000)
     raise TimeoutError
+
+
+async def shared_limit(stack):
+    """Optional deployment policy. Only the operator can enable the shared bucket."""
+    if "EG_HTTP_RPS" not in os.environ:
+        return None
+    rate = int(os.environ["EG_HTTP_RPS"])
+    if not 1 <= rate <= 10000:
+        raise ValueError("invalid EG_HTTP_RPS")
+    redis = await stack.enter_async_context(Redis(
+        host="redis", socket_timeout=.25, socket_connect_timeout=.25, retry=Retry(NoBackoff(), 0)))
+
+    async def limit(host, credential_ref, trace, attempt):
+        clock = asyncio.get_running_loop().time
+        start = clock()
+        try:
+            grant, errors = await acquire(redis, host+":"+credential_ref, rate, 2, start+20)
+        except TimeoutError:
+            logging.error("quota timeout traceId=%s attemptId=%s", trace, attempt)
+            raise
+        logging.info("quota traceId=%s attemptId=%s grantUs=%d errors=%d waitMs=%d",
+                     trace, attempt, grant, errors, round((clock()-start)*1000))
+
+    return limit

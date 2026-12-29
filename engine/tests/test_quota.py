@@ -23,3 +23,18 @@ def test_retry_takes_a_fresh_token_and_outage_never_grants():
         assert redis.eval.await_count == 5
 
     asyncio.run(run())
+
+
+def test_shared_quota_is_opt_in_and_invalid_rate_stops_startup(monkeypatch):
+    from contextlib import AsyncExitStack
+    from evalgate.quota import shared_limit
+
+    async def run():
+        async with AsyncExitStack() as stack:
+            monkeypatch.delenv("EG_HTTP_RPS", raising=False)
+            assert await shared_limit(stack) is None
+            for value in ("", "0", "-1", "10001"):
+                monkeypatch.setenv("EG_HTTP_RPS", value)
+                with pytest.raises(ValueError):
+                    await shared_limit(stack)
+    asyncio.run(run())

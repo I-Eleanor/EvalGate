@@ -116,3 +116,7 @@ docker compose -f deploy/compose.yaml -f deploy/bench.yaml down -v
 ## 12｜门禁回归
 
 在 [09 独占栈](../README.md#受控-http-演示) 运行 python deploy/verify_gate.py。覆盖真实 HTTP 传输与本机独立服务、固定行程样本，以及受控过期组。脚本会停止并恢复 Worker、重启 server，要求没有其他任务在用该环境。标准输出为十份 API 报告，Chrome 通过 web/gate-demo.mjs 核对。另按原命令运行 queue_smoke.py --interrupt-broker --crash 验证恢复后的 BLOCK 和 REVIEW。CI 不启动应用实验、模型实验或压测。[矩阵与编号](GATE-12.md) · [本机验证](VALIDATION.md)
+
+## 13｜受控 HTTP 故障与扩容
+
+按[复验手册](OBSERVE-13.md)分别在两个全新独占项目运行 deploy/fault13.py 与 deploy/perf13.py。两者使用 09 实际 HTTP 客户端、独立服务、SQLite 实验写入和正式 Worker，不加载首轮 probe。python deploy/check13.py 离线复算[故障](evidence/13-fault.jsonl)与[性能](evidence/13-perf.jsonl)。CI 仅对这两份记录做复算和变异测试，另外继续运行固定样本、独立 HTTP、门禁矩阵和队列故障。

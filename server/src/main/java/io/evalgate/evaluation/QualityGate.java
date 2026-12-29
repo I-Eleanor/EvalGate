@@ -68,7 +68,12 @@ record QualityGate(JdbcTemplate db, Json json, TransactionTemplate tx) {
               AND total=(SELECT COUNT(*) FROM execution WHERE task_id=t.id
                          AND state IN ('PASS','BUSINESS_FAIL','EXECUTION_ERROR','MISSING'))
             """,Long.class);
-        for (long task : ready) finish(task);
+        for (long task : ready) {
+            long start = System.nanoTime();
+            if (finish(task) == 1)
+                org.slf4j.LoggerFactory.getLogger(QualityGate.class).info("finalized taskId={} durationMs={}",
+                        task, (System.nanoTime()-start)/1_000_000);
+        }
     }
 
     int finish(long task) {

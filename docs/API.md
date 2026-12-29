@@ -138,3 +138,17 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 - reasons 的关键类为 NEW_CRITICAL_FAILURE、PERSISTING_CRITICAL_FAILURE。不可比类为 TIMEOUT、MISSING、EXECUTION_ERROR、INSUFFICIENT_EVIDENCE、ENVIRONMENT_MISMATCH。任务另有 NO_CRITICAL_COVERAGE 或 CRITICAL_PASSED。详见[策略](GATE-12.md)。
 - 从两侧字符串 executionId 查 GET /api/v1/executions/{id}/attempts，按对应的字符串 attemptId 取最终断言、预期、实际与 evidence。无有效尝试时引用为 null。baselineError、candidateError 保留最终错误码。超时计入执行异常，缺失单列。费用未知。
 - 首次有效 PUT 为 201，同载荷重传为 200，未被接受且失效的尝试返回 409 STALE_ATTEMPT，已提交但内容改变返回 409 RESULT_CONFLICT。重复读取、PUT 和重启均不重新计算已保存的建议。
+
+## 13｜关联日志与诊断契约
+
+浏览器 OpenAPI、execution.v1、认领及结果 JSON、对外 http-v1 头和响应均兼容原版。令牌桶参数属于部署配置，不接受用户传入。没有向浏览器暴露管理接口。单次执行使用的时长 durationMs 包含启用时的限流等待，不含创建至认领、暂存与回调。超出取令牌预算仍记 TIMEOUT，需用 quota timeout 日志与目标收件区分网络超时。
+
+| 事件 | 关联方式 |
+|---|---|
+| Java publish | traceId、taskId、executionId、messageId、generation、send、confirmed。false 时按原 ID 补发 |
+| Worker 认领及 duplicate | 认领行关联任务、代次、消息、尝试和 workerId。SKIP 或 BUSY 跳过，不执行目标 |
+| Worker quota、saved、delivered | traceId、attemptId 定位等待、结果落盘、是否来自启动恢复。grantUs 是 Redis 时间，waitMs 用单调时钟 |
+| 目标收件 | X-Trace-Id、X-Attempt-Id、Idempotency-Key 对应 traceId、attemptId、receipt。13 的 write 是测试账本状态，201 表示新增，409 重复键，429 拒绝。正常 HTTP 响应仍为 200 |
+| Java callback、finalized | executionId、attemptId、workerId、201 或 200。拒绝见 attemptId 和错误码。finalized 记录 taskId 与汇总事务用时 |
+
+运行 python deploy/observe.py 可读 queues、active 和 journal，组件不可读取时对应值为 null。追加十进制任务号逐行返回每代投递及尝试，SQL 空值显示为字符串 NULL。见[追踪示例](OBSERVE-13.md)。

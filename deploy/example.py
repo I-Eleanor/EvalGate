@@ -14,6 +14,12 @@ class Conversion(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def receive(self, record):
+        # print writes the line terminator separately. Keep each concurrent receipt intact.
+        with receipt_lock:
+            print(json.dumps(record), flush=True)
+        return True
+
     def do_POST(self):
         if self.path != "/evaluate" or not hmac.compare_digest(
                 self.headers.get("Authorization", ""), "Bearer " + os.environ["EG_TARGET_DEMO"]):
@@ -26,10 +32,7 @@ class Conversion(BaseHTTPRequestHandler):
         scope = self.headers["Idempotency-Key"]
         record = dict(traceId=self.headers["X-Trace-Id"], attemptId=self.headers["X-Attempt-Id"],
                       receipt=scope, deployment=version, bytes=size)
-        # print writes the line terminator separately. Keep each concurrent receipt intact.
-        with receipt_lock:
-            print(json.dumps(record), flush=True)
-        if version == "lost":
+        if not self.receive(record) or version == "lost":
             return
         # Exercise a timeout alongside a comparable regression in the same batch.
         if version == "slow" or (version == "wrong" and data["input"].get("delay") is True):

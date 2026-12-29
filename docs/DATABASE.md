@@ -62,3 +62,11 @@
 扫描先找满足分母的批次，再逐批开启事务，锁定尚未结束的任务行并复核终态数。按最终尝试联查 REPORTED 结果，分批写入配对，最后一次更新 status、verdict 和 reasons。事务回滚不暴露半份报告。并发扫描者获得锁时已结束则跳过。任务摘要只含去重代码，证据随配对分页。
 
 升级前备份数据库并停止旧写端，使用新 JAR 启动 Flyway 后再恢复消费者。禁止混跑两版收尾逻辑。回退需要恢复升级前备份与匹配的程序、卷和凭证，不能把旧二进制直接指向已产生新数据的库。本机用含两批旧报告的隔离卷验证 V2 → V3，未验证生产回退。
+
+## 13｜只读对账，无迁移
+
+继续使用 Flyway V3。任务的 trace_id 由两侧共享，按任务和执行号定位，再以 (execution_id, generation) 找 outbox_event，以 (execution_id, attempt_no) 找同代尝试。outbox_event.id 即 messageId。send_count 包含未确认的投递，不能据此计数实际业务调用。有效结果沿 final_attempt_id 到 attempt_result，EXPIRED 保留 started_at、finished_at 和 LEASE_EXPIRED，不能填充成成功。
+
+[诊断查询](../deploy/observe.py)只读。积压年龄从 eval_task.created_at 计算，可能含发布前等待、重试与扫描时间。available_at 用于调度和锁过期，不能当作入队时刻。暂存 pending 只展示 state、attempt、trace。先核查原卷和 worker_id，再决定如何处理。不要直接更新状态或复制载荷。
+
+实验目标的 SQLite effects 以 receipt 为主键，值为 attempt 和 trace，写入提交后才输出收件行。独立连接按只读方式复核。仅位于隔离目标的 tmpfs，随容器销毁。未知副作用需另有可信业务记录。故障实验只在旧结果组将一条测试租约推进到当前数据库时间，未写入判定、报告或有效结果。

@@ -71,7 +71,7 @@ async def post(target, body, headers):
             return json.loads(raw.decode(), object_pairs_hook=unique)
 
 
-def adapter(target, claim):
+def adapter(target, claim, limit=None):
     config = target.snapshot()
 
     def accepts(case):
@@ -87,6 +87,8 @@ def adapter(target, claim):
                    "Accept-Encoding": "identity", "Idempotency-Key": scope,
                    "X-Trace-Id": claim["traceId"], "X-Attempt-Id": claim["attemptId"]}
         body = json.dumps(dict(deployment=target.deployment, input=case.inputs)).encode()
+        if limit is not None:
+            await limit(target.host, target.credentialRef, claim["traceId"], claim["attemptId"])
         try:
             reply = await post(target, body, headers)
         except httpx.TimeoutException:

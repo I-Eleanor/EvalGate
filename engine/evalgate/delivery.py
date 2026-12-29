@@ -38,6 +38,7 @@ async def request(client, method, path, trace, *, attempts=5, **kwargs):
         except (httpx.TransportError, TimeoutError):
             pass
         if index + 1 < attempts and delay <= 15:
+            logging.warning("retry traceId=%s method=%s path=%s next=%d", trace, method, path, index+2)
             await asyncio.sleep(delay)
         else:
             raise Unavailable
@@ -81,6 +82,7 @@ class Journal:
             if message is not None:
                 await message.reject(requeue=False)
             return
+        logging.info("delivered traceId=%s attemptId=%s recovery=%s", trace, attempt, message is None)
         if message is not None:
             await message.ack()
         await self.db.execute("DELETE FROM pending WHERE attempt=?", (attempt,))

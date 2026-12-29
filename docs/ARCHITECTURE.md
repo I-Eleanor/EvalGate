@@ -91,3 +91,11 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 [Catalog](../server/src/main/java/io/evalgate/catalog/Catalog.java) 在计划阶段复核两侧指纹与受控映射，固化变更范围。[Evidence](../server/src/main/java/io/evalgate/evaluation/Evidence.java) 复算回调并生成已核验规则集合。[QualityGate](../server/src/main/java/io/evalgate/evaluation/QualityGate.java) 在原收尾扫描内读取最终结果，在同一事务写入[终态和报告](DATABASE.md)。没有新的服务、部署动作或跨任务聚合。
 
 工作台按[API](API.md)读取已保存的结论，展示规则变动、错误码和非关键分组。旧任务仅展示原状态对比。门禁面向同批提交的角色。跨批实验按 [11 的 side](MODEL-11.md) 离线归组。平台核心不读取两个原应用、实验清单或模型凭证。
+
+## 13｜从任务到收件
+
+[只读诊断](../deploy/observe.py)从 Compose 本机查 RabbitMQ、MySQL 和 Worker 独占的 SQLite。Java 在发送确认、结果事务返回、终态事务返回时写关联日志。Worker 在认领、取令牌、落盘、重传和隔离时记录状态。用 traceId 选任务，按 executionId 与 generation 联查发件箱及尝试，按 attemptId 和 isolationId 查目标收件。日志不参与业务决策。详见[复验](OBSERVE-13.md)。
+
+[实验覆盖](../deploy/observe.yaml)保留 09 的版本登记、消息、正式消费者、单次 HTTP POST 和回调。eg-primary 使用[单位换算服务的子类](../deploy/observed_target.py)，在响应前写入实验账本，施加固定时延和上游配额。w1–w4 复用同一引擎镜像，每个实例两个槽位和一份独立卷。普通 Worker 与扩容组不同时消费。没有增加常驻服务、公开端点或应用仓库挂载。
+
+工单、行程和模型实验仍使用原配置。可选 Redis 令牌桶仅在显式配置的 Worker 内运行，在适配器校验通过后、HTTP 请求前取令牌。等待在执行总预算内，连接故障时关闭出站。Java 和 Worker 继续禁止 HTTP 场景重试。

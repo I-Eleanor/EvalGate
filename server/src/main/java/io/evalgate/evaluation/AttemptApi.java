@@ -52,6 +52,9 @@ record AttemptApi(Attempts attempts, @Value("${evalgate.worker-token}") String t
     ResponseEntity<?> result(@PathVariable long id, @ModelAttribute("worker") String worker,
                              @Valid @RequestBody Result result) {
         boolean created = attempts.report(id, worker, result);
+        org.slf4j.LoggerFactory.getLogger(AttemptApi.class).info(
+                "callback executionId={} attemptId={} workerId={} status={}",
+                result.executionId(), id, worker, created ? 201 : 200);
         return ResponseEntity.status(created ? 201 : 200).body(Map.of("attemptId", Long.toString(id)));
     }
 }

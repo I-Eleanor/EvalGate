@@ -1,0 +1,46 @@
+# Only with compose.yaml + http.yaml in a new isolated lab.
+x-env: &env
+  WORKER_TOKEN: ${WORKER_TOKEN:?}
+  JOURNAL: /journal/results.db
+  JAVA_URL: http://server:8080
+  MQ_HOST: rabbit
+  MQ_PASSWORD: ${MQ_PASSWORD:?}
+  EG_TARGET_DEMO: ${EG_TARGET_DEMO:?}
+  EVALGATE_TARGETS: /targets.json
+  EG_HTTP_RPS:
+x-consumer: &consumer
+  profiles: [trial]
+  image: ${COMPOSE_PROJECT_NAME:?}-worker
+  command: ["/app/.venv/bin/python", "-m", "evalgate.worker"]
+  cpus: 1
+  mem_limit: 256m
+
+services:
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+  eg-primary:
+    command: ["python", "-u", "/observed_target.py"]
+    volumes: ["./observed_target.py:/observed_target.py:ro"]
+    tmpfs: [/tmp]
+  w1:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: w1}
+    volumes: ["w1:/journal", "./http-targets.json:/targets.json:ro"]
+  w2:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: w2}
+    volumes: ["w2:/journal", "./http-targets.json:/targets.json:ro"]
+  w3:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: w3}
+    volumes: ["w3:/journal", "./http-targets.json:/targets.json:ro"]
+  w4:
+    <<: *consumer
+    environment: {<<: *env, WORKER_ID: w4}
+    volumes: ["w4:/journal", "./http-targets.json:/targets.json:ro"]
+
+volumes:
+  w1:
+  w2:
+  w3:
+  w4:

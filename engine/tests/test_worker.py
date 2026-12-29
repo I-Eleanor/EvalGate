@@ -153,3 +153,29 @@ def test_concurrency_bound():
         await asyncio.gather(*(worker.handle(message()) for _ in range(8)))
         assert peak == 2
     asyncio.run(check())
+
+
+def test_reject_does_not_log_untrusted_properties(caplog):
+    item = AsyncMock(message_id="synthetic-private-marker", body=b"{}")
+    asyncio.run(Worker(None, None, "worker").handle(item))
+    assert "delivery rejected" in caplog.text and "synthetic-private-marker" not in caplog.text
+
+
+def test_auth_failure_does_not_exit_as_success():
+    # Run the real command entry point without opening an AMQP connection.
+    code = """
+import os, runpy, time
+from unittest.mock import AsyncMock, Mock
+from evalgate.delivery import Journal, Unauthorized
+os.environ.update(WORKER_ID='worker', WORKER_TOKEN='test', JOURNAL=':memory:', JAVA_URL='http://java')
+Journal.recover = AsyncMock(side_effect=Unauthorized)
+time.sleep = Mock()
+try:
+    runpy.run_module('evalgate.worker', run_name='__main__')
+except SystemExit as e:
+    assert e.code == 1
+    time.sleep.assert_called_once_with(30)
+else:
+    raise AssertionError('expected failure')
+"""
+    subprocess.run([sys.executable, "-c", code], cwd=ROOT / "engine", check=True)

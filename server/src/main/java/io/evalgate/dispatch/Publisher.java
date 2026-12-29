@@ -66,8 +66,12 @@ class Publisher {
                 // An unknown outcome must be retried with the same message id.
             }
             outbox.finish(event, sent);
+            var body = event.body();
+            LoggerFactory.getLogger(Publisher.class).info(
+                    "publish traceId={} taskId={} executionId={} messageId={} generation={} send={} confirmed={}",
+                    body.get("traceId"), body.get("taskId"), body.get("executionId"), event.id(),
+                    body.get("generation"), event.send(), sent);
             if (!sent) {
-                LoggerFactory.getLogger(Publisher.class).warn("unconfirmed messageId={}", event.id());
                 return;
             }
         }

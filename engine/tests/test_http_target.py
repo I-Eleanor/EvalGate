@@ -100,3 +100,14 @@ def test_reported_timeout_never_grants_success(monkeypatch, changes, code):
     result = asyncio.run(evaluate("5", "scope", CASE, {"http-v1": http.adapter(TARGET, CLAIM)}))
     assert result.outcome == "EXECUTION_ERROR" and result.errorCode == code
     send.assert_awaited_once()
+
+
+def test_no_http_if_quota_times_out(monkeypatch):
+    send = AsyncMock()
+    limit = AsyncMock(side_effect=TimeoutError)
+    monkeypatch.setattr(http, "post", send)
+    monkeypatch.setenv(TARGET.credentialRef, MARKER)
+    result = asyncio.run(evaluate("5", "scope", CASE, {"http-v1": http.adapter(TARGET, CLAIM, limit)}))
+    assert result.errorCode == "TIMEOUT"
+    limit.assert_awaited_once_with(TARGET.host, TARGET.credentialRef, "trace", "7")
+    send.assert_not_called()

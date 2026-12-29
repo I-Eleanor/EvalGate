@@ -38,9 +38,19 @@ async def crash(point):
                     aio_pika.Message(item.body, message_id=item.message_id), routing_key=queue.name)
                 await channel.default_exchange.publish(
                     aio_pika.Message(b'{"schemaVersion":2}', message_id="invalid"), routing_key=queue.name)
-            if point == "executing":
+            if point == "after-write":
+                # Real target has committed. Exit before evaluate returns or SQLite saves.
+                from evalgate.adapters import http_target
+                post = http_target.post
+
+                async def drop(*args):
+                    await post(*args)
+                    await interrupt()
+
+                http_target.post = drop
+            elif point == "executing":
                 worker.evaluate = interrupt
-            elif point == "saved":
+            elif point in ("saved", "stale"):
                 journal.deliver = interrupt
             elif point == "committed":
                 # Drop the first successful HTTP response before Journal can ACK or delete.
