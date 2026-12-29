@@ -76,21 +76,24 @@ public class Catalog {
         return id;
     }
 
-    public List<Long> plan(long project, long baseline, long candidate, long suite) {
+    public record Plan(List<Long> cases, String scope) {}
+
+    public Plan plan(long project, long baseline, long candidate, long suite) {
         requireProject(project);
         if (baseline == candidate || db.versionsInProject(project, baseline, candidate) != 2)
             throw new Problem(422, "INVALID_VERSION_PAIR", "请选择该项目的两个不同版本");
         List<Long> cases = db.caseIds(project, suite);
         if (cases.isEmpty()) throw new Problem(422, "INVALID_SUITE", "请选择该项目的非空用例集");
         var key = db.adapter(project);
-        for (long id : List.of(baseline,candidate)) {
-            var v = db.frozen(id);
+        var base = db.frozen(baseline);
+        var next = db.frozen(candidate);
+        for (var v : List.of(base,next)) {
             Map<String,Object> config = json.mapper().readValue(v.config(),new tools.jackson.core.type.TypeReference<>() {});
             if (!v.fingerprint().equals(json.hash(List.of(key,v.targetRef(),config)))) throw Problem.invalid();
             if (Targets.HTTP.equals(key)) {
                 if (!config.equals(targets.options().get(v.targetRef()))) throw Problem.invalid();
             } else if (!targets.fixture(key).hash().equals(config.get("fixtureHash"))) throw Problem.invalid();
         }
-        return cases;
+        return new Plan(cases,targets.comparisonScope(base.targetRef(),next.targetRef()));
     }
 }

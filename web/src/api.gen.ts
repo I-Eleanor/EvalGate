@@ -724,10 +724,27 @@ export interface components {
             running: number;
             traceId: string;
             gatePolicy: string;
-            verdict: string | null;
-            reasons: unknown;
+            /** @enum {string|null} */
+            gateScope: "FIXTURE_LABEL" | "HTTP_DEPLOYMENT" | "ENVIRONMENT_MISMATCH" | null;
+            /** @enum {string|null} */
+            verdict: "PASS" | "REVIEW" | "BLOCK" | null;
+            reasons: components["schemas"]["GateReason"][] | null;
             createdAt: string;
             deadlineAt: string;
+        };
+        /** @enum {string} */
+        GateReason: "CRITICAL_PASSED" | "NEW_CRITICAL_FAILURE" | "PERSISTING_CRITICAL_FAILURE" | "NO_CRITICAL_COVERAGE" | "TIMEOUT" | "MISSING" | "EXECUTION_ERROR" | "INSUFFICIENT_EVIDENCE" | "ENVIRONMENT_MISMATCH";
+        GateDetail: {
+            /** @enum {string} */
+            change: "REGRESSED" | "IMPROVED" | "UNCHANGED" | "INCOMPARABLE";
+            reasons: components["schemas"]["GateReason"][];
+            baselineAttemptId: string | null;
+            candidateAttemptId: string | null;
+            baselineError: string | null;
+            candidateError: string | null;
+            regressed: string[];
+            recovered: string[];
+            persistent: string[];
         };
         Pair: {
             baselineExecutionId: string;
@@ -737,6 +754,7 @@ export interface components {
             repeatNo: number;
             baselineState: components["schemas"]["State"];
             candidateState: components["schemas"]["State"];
+            gate: components["schemas"]["GateDetail"] | null;
             fixtureRef: string;
             replayPolicy: components["schemas"]["Replay"];
         };

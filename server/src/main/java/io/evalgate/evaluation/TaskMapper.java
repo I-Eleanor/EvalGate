@@ -13,11 +13,11 @@ interface TaskMapper {
 
     @Insert("""
         INSERT INTO eval_task(project_id,baseline_id,candidate_id,suite_version_id,repetitions,total,
-                              request_key,request_hash,trace_id,created_at,deadline_at,gate_policy)
+                              request_key,request_hash,trace_id,created_at,deadline_at,gate_policy,gate_scope)
         VALUES(#{project},#{r.baselineId},#{r.candidateId},#{r.suiteVersionId},#{r.repetitions},#{total},
-               #{key},#{hash},#{trace},UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)+INTERVAL 30 MINUTE,'v1')
+               #{key},#{hash},#{trace},UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)+INTERVAL 30 MINUTE,'gate-v2',#{scope})
         """)
-    void insert(long project, String key, Request r, String hash, String trace, long total);
+    void insert(long project, String key, Request r, String hash, String trace, long total, String scope);
 
     @Select("SELECT LAST_INSERT_ID()")
     long lastId();
@@ -52,12 +52,4 @@ interface TaskMapper {
           AND e.state='RUNNING' AND t.status='RUNNING' AND t.deadline_at>UTC_TIMESTAMP(3)
         """)
     int completeUnit(long id, long attempt);
-
-    @Update("""
-        UPDATE eval_task t SET status='FINISHED'
-        WHERE t.id=#{id} AND status='RUNNING' AND total=(
-            SELECT COUNT(*) FROM execution WHERE task_id=t.id AND final_attempt_id IS NOT NULL
-              AND state IN ('PASS','BUSINESS_FAIL','EXECUTION_ERROR'))
-        """)
-    int finish(long id);
 }

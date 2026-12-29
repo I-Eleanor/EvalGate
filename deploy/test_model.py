@@ -25,6 +25,14 @@ def test_plan():
         assert a == b and a["messages"][1]["content"] == c["text"]
 
 
+def test_reversed_platform_roles_do_not_reverse_effect():
+    rows = [sample(i, state) for i, state in enumerate(
+        ["PASS", "PASS", "BUSINESS_FAIL", "PASS"])]
+    # Second pair submitted hint first. Only the candidate configuration failed.
+    result = report(rows, "test")
+    assert result["pairs"] == dict(improved=0, regressed=1, unchanged=1, incomparable=10)
+
+
 def test_denominators_replay_and_partial_pairs():
     rows = [sample(i, state) for i, state in enumerate(
         ["BUSINESS_FAIL", "PASS", "BUSINESS_FAIL", "PASS", "PASS", "PASS", "TIMEOUT", "EXECUTION_ERROR"])]

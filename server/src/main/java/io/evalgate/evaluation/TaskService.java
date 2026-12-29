@@ -45,13 +45,13 @@ record TaskService(Catalog catalog, TaskMapper db, Json json, TransactionTemplat
     }
 
     private Submission create(long project, String key, Request r, String hash, String trace) {
-        var cases = catalog.plan(project, r.baselineId(), r.candidateId(), r.suiteVersionId());
-        long total = 2L * cases.size() * r.repetitions();
+        var plan = catalog.plan(project, r.baselineId(), r.candidateId(), r.suiteVersionId());
+        long total = 2L * plan.cases().size() * r.repetitions();
         if (total < 2 || total > 10000) throw Problem.invalid();
-        db.insert(project, key, r, hash, trace, total);
+        db.insert(project, key, r, hash, trace, total, plan.scope());
         long id = db.lastId();
         List<Unit> batch = new ArrayList<>(250);
-        for (long caseId : cases) {
+        for (long caseId : plan.cases()) {
             for (int repeat = 1; repeat <= r.repetitions(); repeat++) {
                 for (String role : List.of("BASELINE", "CANDIDATE")) {
                     batch.add(new Unit(role, caseId, repeat, UUID.randomUUID().toString()));

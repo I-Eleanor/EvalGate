@@ -20,10 +20,12 @@ public class Attempts {
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
     private final Targets targets;
+    private final QualityGate gate;
 
-    public Attempts(JdbcTemplate db, Json json, Outbox outbox, Targets targets,
+    public Attempts(JdbcTemplate db, Json json, Outbox outbox, Targets targets, QualityGate gate,
                     org.springframework.transaction.support.TransactionTemplate tx) {
         this.targets = targets;
+        this.gate = gate;
         this.db = db;
         this.json = json;
         this.outbox = outbox;
@@ -133,9 +135,10 @@ public class Attempts {
                 || (!error && (r.assertions().isEmpty() || "PASS".equals(r.outcome()) !=
                 r.assertions().stream().allMatch(a -> Boolean.TRUE.equals(a.get("passed")))))) throw Problem.invalid();
         json.snapshot(Map.of("assertions",r.assertions(),"evidence",r.evidence()));
+        Map<String,Boolean> verified = null;
         if (!error) {
             try {
-                Evidence.verify(json,targets,snapshot(owner.execution),r);
+                verified = Evidence.verify(json,targets,snapshot(owner.execution),r);
             } catch (Problem invalid) {
                 LoggerFactory.getLogger(Attempts.class).warn("attemptId={} code=INVALID_EVIDENCE",id);
                 throw new Problem(422,"INVALID_EVIDENCE","断言或证据与执行快照不符");
@@ -146,10 +149,10 @@ public class Attempts {
             WHERE id=? AND lease_until>UTC_TIMESTAMP(3)
             """,r.errorCode(),id)!=1) throw rejected(id,"STALE_ATTEMPT");
         db.update("""
-            INSERT INTO attempt_result(attempt_id,payload_hash,outcome,assertions_json,evidence_json,timings_json)
-            VALUES(?,?,?,?,?,?)
+            INSERT INTO attempt_result(attempt_id,payload_hash,outcome,assertions_json,evidence_json,timings_json,verified_rules)
+            VALUES(?,?,?,?,?,?,?)
             """,id,hash,r.outcome(),json.encode(r.assertions()),json.encode(r.evidence()),
-                json.encode(Map.of("durationMs",r.durationMs())));
+                json.encode(Map.of("durationMs",r.durationMs())), verified == null ? null : json.encode(verified));
         if (!"TIMEOUT".equals(r.errorCode()) || !retry(owner.execution)) {
             db.update("UPDATE execution SET state=?,final_attempt_id=?,current_attempt_id=NULL WHERE id=?",
                     r.outcome(),id,owner.execution);
@@ -190,11 +193,6 @@ public class Attempts {
                 WHERE e.id=? AND e.state IN ('PENDING','RUNNING') AND (?=1 OR t.deadline_at<=UTC_TIMESTAMP(3))
                 """,id,expired);
         });
-        db.update("""
-            UPDATE eval_task t SET status=IF(EXISTS(SELECT 1 FROM execution WHERE task_id=t.id AND state='MISSING'),
-              'TIMED_OUT','FINISHED')
-            WHERE status IN ('QUEUED','RUNNING') AND total=(SELECT COUNT(*) FROM execution
-              WHERE task_id=t.id AND state IN ('PASS','BUSINESS_FAIL','EXECUTION_ERROR','MISSING'))
-            """);
+        gate.finishReady();
     }
 }

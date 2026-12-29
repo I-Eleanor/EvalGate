@@ -46,7 +46,9 @@ record TaskApi(TaskService tasks, Queries queries, Catalog catalog, Json json) {
         var task = summary(id);
         if (!"FINISHED".equals(task.get("status")) && !"TIMED_OUT".equals(task.get("status")))
             throw new Problem(409, "REPORT_NOT_READY", "任务尚未结束");
-        return new Report(task, w.page(queries.pairs(id, w), row -> row.get("baselineExecutionId").toString()));
+        var pairs = queries.pairs(id, w);
+        pairs.forEach(row -> json.decode(row, "gate"));
+        return new Report(task, w.page(pairs, row -> row.get("baselineExecutionId").toString()));
     }
 
     enum Role { BASELINE, CANDIDATE }

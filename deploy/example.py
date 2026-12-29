@@ -31,7 +31,8 @@ class Conversion(BaseHTTPRequestHandler):
             print(json.dumps(record), flush=True)
         if version == "lost":
             return
-        if version == "slow":
+        # Exercise a timeout alongside a comparable regression in the same batch.
+        if version == "slow" or (version == "wrong" and data["input"].get("delay") is True):
             time.sleep(2)
         if version == "redirect":
             self.send_response(307)

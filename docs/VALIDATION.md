@@ -87,9 +87,9 @@ sequenceDiagram
 
 按用例、重复编号配对。检查样本、规则、隔离夹具、可比环境和声明的版本变更。模型或提示词作为预定变量可变化，未受控差异需标注。技术重试不新增分母。
 
-1. **BLOCK**。任一可比关键场景由基线通过变为候选业务失败。即便另有缺失也优先阻断，报告同时列出异常。
+1. **BLOCK**。任一可比关键场景内出现从通过变为失败的断言。两侧均业务失败也逐条核对。即便另有缺失也优先阻断，报告同时列出异常。
 2. **REVIEW**。无阻断且有执行异常、缺失、不可比、证据不足、未解决副作用或候选仍有关键失败。运行中不得放行。已恢复的普通网络重试单独展示，不把历史失败算成额外样本。
-3. **PASS**。样本齐全、可比、关键规则通过，展示非关键退化。只给建议，不执行生产部署。
+3. **PASS**。样本齐全、可比、至少覆盖一项关键场景且候选关键规则均通过，展示非关键退化。只给建议，不执行生产部署。
 
 按版本展示计划总数和各类终态数，完成前另列待执行和运行中。通过率为通过数除以计划总数。实际模型重复实验展示样本数、波动和版本配置。小样本结论不外推。模型裁判留至确有开放语义需求且可核对人工评分时评估。
 
@@ -163,3 +163,18 @@ sequenceDiagram
 - 29361–29363 先后用于两个隔离栈，均从空卷启动。verify_apps.py 首次受日期校验影响中止，隔离时钟修正后完整重跑，check_apps.py 复核 13 批 26 次，12 通过、3 业务失败、11 执行异常。未重跑原仓库单测。独立 HTTP 栈 smoke.py、npm --prefix web run demo、verify_http.py、queue_smoke.py --interrupt-broker --crash 通过，任务 1–16。最后执行中断恢复为一次 EXPIRED、两次 REPORTED。无压测或部署。
 
 首次交付 f270867 的 [CI 52428014035](https://github.com/I-Eleanor/EvalGate/actions/runs/52428014035) 在 verify_http.py 第 88 行失败。eg-primary 的 slow 与 stable 收件 JSON 相连，尝试 12、13 共占一行。ThreadingHTTPServer 的 print 内容与换行之间存在并发窗口。仅对示例服务单条日志写入加锁，保留并发请求和严格逐行解析。两线程模拟收件得到两条独立 JSON。后续 CI 沿用相同断言和 11 离线复算，不重复推理。
+
+## 12｜2026-12-29 门禁与报告
+
+Windows，复用本机 Linux Docker 29.10.2 与 Chrome。输入 main 3203a77，远端一致，[CI 52428613646](https://github.com/I-Eleanor/EvalGate/actions/runs/52428613646) 成功。所有命令从根目录执行，Python 测试使用引擎虚拟环境。
+
+| 验收项 | 实际命令与结果 |
+|---|---|
+| 构建 | server 下 mvnw.cmd -B -ntp clean verify，最初 14 项，新增旧任务与规则边界测试后在临时源码副本复验 17 项全部通过，含 Testcontainers MySQL。npm.cmd --prefix web run generate、test、run build 通过，Web 12 项 |
+| Python | python -m pytest -q engine 71 项，python -m pytest -q deploy/targets/test_online.py deploy/test_model.py 共 20 项。engine 下 python -m evalgate.samples 为 3 通过、7 业务失败、6 执行异常。python deploy/verify_06.py、check_apps.py 和 check_model.py 复算通过，11 的 24 次仍为 12 对未变化，按 side 分组。未调用模型 |
+| 历史升级 | git archive 3203a77 解到临时目录，构建旧 JAR，独占 HTTP 栈 29311–29313 运行 python deploy/queue_smoke.py 产生两份报告。停止旧 worker、server，原卷换新版构建，Flyway 日志确认 V2 → V3。node web/gate-demo.mjs legacy 1 2 检查旧建议、配对门禁为空并展示历史提示 |
+| 工作台 | docker compose 使用 compose.yaml 和 http.yaml，config -q、up -d --build、python deploy/smoke.py 通过。npm.cmd --prefix web run demo 任务 3–5，python deploy/verify_http.py 任务 6–13。独立示例 16 条实际收件，其他服务 other 虽双通过但环境不同，判 REVIEW |
+| 门禁 | python deploy/verify_gate.py 任务 14–23，见[逐批表](GATE-12.md)。10 批 15 对，重传 28 个有效结果，含过期拒绝，重启 server 后数据库、报告、Chrome 同值。补强状态检查并调整筛选框后以最终 JAR 和前端再次执行任务 29–38，全过。复读首轮十份报告仍相同。Chrome 复核 390 和 1366 像素宽度 |
+| 队列 | python deploy/queue_smoke.py --interrupt-broker --crash 任务 24–28。停启后 BLOCK、REVIEW。暂存中断与回调确认丢失各两次 REPORTED，执行中断一条 EXPIRED 两条 REPORTED，均保留 BLOCK。检查死信和暂存清空 |
+| 双应用 | 另用 apps.yaml，端口 29371–29373，按 [10](APPS-10.md) 跑 smoke.py、verify_apps.py 与 check_apps.py。复用独立固定提交实验环境，13 批 26 执行，12 通过、3 业务失败、11 执行异常。Chrome 逐批检查，MySQL 共 3 BLOCK、8 REVIEW、2 PASS。仅模拟依赖，未重跑原项目完整测试 |
+| 清理及限制 | 按项目标签核实，分别 down -v --rmi local，两套栈均无残留容器、网络、卷。保留 Docker 后台与独立应用依赖。未做正式压测、生产回退、生产发布或真实费用验证。远端 CI 以交付 SHA 的 Actions 为准 |

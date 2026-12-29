@@ -284,7 +284,55 @@ class ApiTest extends MysqlTest {
             assertEquals("TIMED_OUT",summary.get("status").asString());
             assertEquals(1,summary.get("missing").asInt());
             assertEquals(1,summary.get("passed").asInt());
+            assertEquals("REVIEW",summary.get("verdict").asString());
+            var report = get("/tasks/"+task+"/report");
+            assertFalse(attempts.report(next,"two",pass));
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(old,winner.workerId(),conflict));
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(next,"two",conflict));
+            attempts.reconcile();
+            assertEquals(report,get("/tasks/"+task+"/report"));
         }
+    }
+
+    @Test
+    void concurrentGateUsesOnlyFinalVerifiedRules() throws Exception {
+        long task = expect(202,request(project+"/tasks",body(2),"mixed")).get("taskId").asLong();
+        String path = "/tasks/"+task;
+        var units = sql.queryForList("SELECT id FROM execution WHERE task_id=? ORDER BY repeat_no,role",Long.class,task);
+        for (long unit : units) {
+            var snap = attempts.claim(unit,claim(unit,1,"one"));
+            var id = Long.parseLong(snap.get("attemptId").toString());
+            if (unit == units.getLast()) {
+                var error = new AttemptApi.Result(unit,"EXECUTION_ERROR",List.of(),Map.of(),2L,"TIMEOUT",null);
+                attempts.report(id,"one",error);
+                var retry = attempts.claim(unit,claim(unit,2,"one"));
+                attempts.report(Long.parseLong(retry.get("attemptId").toString()),"one",error);
+                continue;
+            }
+            var ev = evidence(snap);
+            boolean ok = unit != units.get(1);
+            ev.put("source","FIXTURE");
+            ev.put("facts",Map.of("count",ok ? 2 : 1));
+            ev.put("fixtureHash",json.hash(Map.of()));
+            attempts.report(id,"one",new AttemptApi.Result(unit,ok ? "PASS" : "BUSINESS_FAIL",
+                    List.of(Map.of("rule","count","expected",2,"actual",ok ? 2 : 1,"passed",ok)),ev,1L,null,null));
+        }
+        assertTrue(get(path).get("verdict").isNull());
+        expect(409,request(path+"/report",null,null));
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var job = pool.submit(attempts::reconcile);
+            attempts.reconcile();
+            job.get();
+        }
+        var report = get(path+"/report?limit=1");
+        assertEquals("BLOCK",report.at("/task/verdict").asString());
+        assertEquals(mapper.readTree("[\"NEW_CRITICAL_FAILURE\",\"TIMEOUT\"]"),report.at("/task/reasons"));
+        assertEquals("count",report.at("/pairs/items/0/gate/regressed/0").asString());
+        var second = get(path+"/report?cursor="+report.at("/pairs/nextCursor").asString());
+        assertEquals("INCOMPARABLE",second.at("/pairs/items/0/gate/change").asString());
+        assertEquals(get(path+"/executions").at("/items/3/finalAttemptId"),
+                second.at("/pairs/items/0/gate/candidateAttemptId"));
+        assertEquals(report.get("task"),get(project+"/tasks").at("/items/0"));
     }
 
     @Test
@@ -344,6 +392,9 @@ class ApiTest extends MysqlTest {
         assertThrows(io.evalgate.common.Problem.class, () -> lifecycle.completeUnit(other, attempt));
         var replay = expect(200, request(project + "/tasks", body(1), "result"));
         assertEquals("FINISHED", replay.get("status").asString());
+        // Stub deliberately bypasses Evidence.verify. Its apparent regression cannot justify a BLOCK.
+        assertEquals("REVIEW", replay.get("verdict").asString());
+        assertEquals("INSUFFICIENT_EVIDENCE", replay.at("/reasons/0").asString());
         assertEquals(first.get("traceId"), replay.get("traceId"));
         assertEquals(2, replay.get("completed").asInt());
         assertEquals(1, replay.get("passed").asInt());
@@ -376,6 +427,22 @@ class ApiTest extends MysqlTest {
         var summary = get("/tasks/" + task);
         assertEquals(1, summary.get("executionErrors").asInt());
         assertEquals(1, summary.get("running").asInt());
+    }
+
+    @Test
+    void legacyTaskCompletingAfterUpgradeRemainsUnscored() throws Exception {
+        long task = expect(202,request(project+"/tasks",body(1),"legacy")).get("taskId").asLong();
+        sql.update("UPDATE eval_task SET gate_policy='v1',gate_scope=NULL WHERE id=?",task);
+        lifecycle.start(task);
+        for (long id : sql.queryForList("SELECT id FROM execution WHERE task_id=?",Long.class,task))
+            stub.report(id,"PASS");
+        attempts.reconcile();
+        var report = get("/tasks/"+task+"/report");
+        assertEquals("FINISHED",report.at("/task/status").asString());
+        for (var pointer : List.of("/task/verdict","/task/reasons","/task/gateScope","/pairs/items/0/gate"))
+            assertTrue(report.at(pointer).isNull(),pointer);
+        attempts.reconcile();
+        assertEquals(report,get("/tasks/"+task+"/report"));
     }
 
     @Test

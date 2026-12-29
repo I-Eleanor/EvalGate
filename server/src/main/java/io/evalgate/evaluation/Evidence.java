@@ -10,7 +10,7 @@ final class Evidence {
         if (!valid) throw Problem.invalid();
     }
 
-    static void verify(Json json, Targets targets, Map<String,Object> snapshot, AttemptApi.Result result) {
+    static Map<String,Boolean> verify(Json json, Targets targets, Map<String,Object> snapshot, AttemptApi.Result result) {
         var evidence = result.evidence();
         var identity = Set.of("adapterKey","caseKey","version","fixtureRef","rulesVersion","targetRef",
                 "traceId","taskId","attemptId","fingerprint","isolationId");
@@ -45,6 +45,7 @@ final class Evidence {
             rules = sample.rules();
         }
         var remaining = new HashMap<>(rules);
+        var verified = new TreeMap<String,Boolean>();
         for (var assertion : result.assertions()) {
             require(assertion.keySet().equals(Set.of("rule","passed","expected","actual")));
             Object expected = remaining.remove(assertion.get("rule"));
@@ -52,7 +53,9 @@ final class Evidence {
             require(expected!=null && expected.equals(assertion.get("expected")) && actual!=null);
             require(!http || Targets.scalar(actual));
             require(Boolean.valueOf(expected.equals(actual)).equals(assertion.get("passed")));
+            verified.put((String) assertion.get("rule"),expected.equals(actual));
         }
         require(remaining.isEmpty());
+        return verified;
     }
 }

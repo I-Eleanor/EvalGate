@@ -63,6 +63,8 @@ try {
     await page.getByRole('heading', { name: '版本对比' }).waitFor({ timeout: 60000 })
     await page.getByText(/实际 HTTP 请求/).waitFor()
     const counts = await page.locator('.stats b').allTextContents()
+    assert.equal(await page.locator('.gate b').innerText(),
+      counts[2] !== '0' ? 'REVIEW' : counts[1] !== '0' ? 'BLOCK' : 'PASS')
     const sides = []
     await page.getByRole('button', { name: '查看证据' }).click()
     for (const i of [0, 1]) {

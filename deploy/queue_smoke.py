@@ -55,6 +55,7 @@ def run():
         print(json.dumps(summary), flush=True)
         assert summary["status"] == "FINISHED" and summary["completed"] == summary["total"] == 2
         assert summary["passed"] == 1
+        assert summary["verdict"] == ("BLOCK" if outcome == "BUSINESS_FAIL" else "REVIEW")
         for unit in api(path+"/executions")["items"]:
             baseline = unit["role"] == "BASELINE"
             history = api("/executions/"+unit["executionId"]+"/attempts")["items"]
@@ -85,6 +86,7 @@ def run():
                     break
                 time.sleep(1)
             assert summary["status"] == "FINISHED" and summary["passed"] == summary["businessFailed"] == 1, summary
+            assert summary["verdict"] == "BLOCK"
             print("worker resume to observed terminal ms", task, round((time.monotonic()-recovery_start)*1000))
             attempts = [a["status"] for e in api("/tasks/"+task+"/executions")["items"]
                         for a in api("/executions/"+e["executionId"]+"/attempts")["items"]]

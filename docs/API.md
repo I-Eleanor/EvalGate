@@ -26,7 +26,7 @@
 
 每版 1–500 个场景，severity 取 CRITICAL 或 NORMAL，replayPolicy 取 SAFE 或 NEVER。任务按两个角色 × 场景数 × repetitions 展开，最多 10,000 个执行单元。截止时间默认 30 分钟，02 不主动调度或超时收尾。摘要返回 total、completed、passed、businessFailed、executionErrors、missing、pending、running。completed 含所有终态，missing 单列，不能当作通过。
 
-报告路径只读已保存的信息。运行中返回 409 REPORT_NOT_READY，终态返回 task 与分页 pairs，按场景和重复号列出两侧状态、执行 ID、夹具引用和严重性。可由 ID 回查版本、场景和尝试详情。尚未计算门禁、汇总成本或生成发布建议，verdict 和 reasons 可为空。04 已实现内部回调与消息，05 已接入浏览器轮询。
+报告路径只读已保存的信息。运行中返回 409 REPORT_NOT_READY，终态返回 task 与分页 pairs，按场景和重复号列出两侧状态、执行 ID、夹具引用和严重性。可由 ID 回查版本、场景和尝试详情。门禁结果见下方会话 12 约定，费用未知。04 已实现内部回调与消息，05 已接入浏览器轮询。
 
 ## 浏览器 → Java
 
@@ -41,7 +41,7 @@
 | /tasks/{id} | GET | 状态、计划数、完成数、分类计数、traceId 和 verdict |
 | /tasks/{id}/executions | GET | 按 role、state、caseKey 分页过滤 |
 | /executions/{id}/attempts | GET | 历次尝试、断言、预期、实际、脱敏证据和耗时 |
-| /tasks/{id}/report | GET | 任务摘要与分页配对。门禁结论和理由为空，耗时和断言另查尝试 |
+| /tasks/{id}/report | GET | 任务摘要与分页配对。终态门禁结论和理由随任务保存，耗时和断言另查尝试 |
 
 **新建示例**。POST /api/v1/projects/10/tasks，Idempotency-Key 由浏览器在一次提交时生成，超时重试沿用，用户主动再跑时生成新键。
 
@@ -103,7 +103,7 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 
 ## 05 浏览器实际使用范围
 
-[OpenAPI 子集](../contracts/browser.yaml) 覆盖样本登记、目录、任务、执行、报告和尝试，未覆盖未用的场景列表及内部路由。以 Java 为状态源。ID 及 cursor 保持十进制字符串。报告返回 `{task, pairs: {items, nextCursor}}`。按每页 100 条读取至末页，配对数乘二须等于原始计划数。只给状态差异，执行异常或缺失显示无法比较。耗时在单次尝试的 `timings.durationMs`，0 与未知分开显示。
+[OpenAPI 子集](../contracts/browser.yaml) 覆盖样本登记、目录、任务、执行、报告和尝试，未覆盖未用的场景列表及内部路由。以 Java 为状态源。ID 及 cursor 保持十进制字符串。报告返回 `{task, pairs: {items, nextCursor}}`。按每页 100 条读取至末页，配对数乘二须等于原始计划数。v1 历史报告只给状态差异。新报告读取 Java 保存的配对变化。耗时在单次尝试的 `timings.durationMs`，0 与未知分开显示。
 
 浏览器在当前标签页的 sessionStorage 保存一份待确认任务的项目、请求参数与 UUID。无有效响应时刷新可用相同参数确认，成功后清除。明确的 400、404、409、422 返回表单。主动创建新任务使用新键。目录登记按 code、label 和套件版本逐步补齐，不参与任务幂等。
 
@@ -116,3 +116,25 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 ## 11｜受控分流实验
 
 沿用 http-v1 与 equals-v1。input 为 {"scenario":731,"iteration":1} 形式，output 仅含整数 route，replayPolicy=NEVER。部署引用 base、hint 各自绑定配置摘要前 48 位，完整 config 是外部实验指纹，fingerprint 是平台版本指纹。外部 JSONL 以 case、repeat、side 标识样本，taskId、traceId、attemptId、receipt、execution 对接平台，platformRole 只表示当批提交位置。sent、callId、model、usage、ms、at 来源于驱动，platformMs 来源于尝试。route 为去空白后投影，outputHash 保留原字符串摘要。实际费用未知用 null。幂等 PUT 不会增加样本。查看[逐次证据](evidence/11-model.jsonl)。
+
+## 12｜质量门禁与报告
+
+[浏览器契约](../contracts/browser.yaml)与[生成类型](../web/src/api.gen.ts)以 Java 为准。提交请求、幂等键、消息及 Worker 协议不变。POST 首次 202、同键同请求 200 都返回当前 Task。任务详情、历史与终态 GET /api/v1/tasks/{id}/report 的 task 共享同一组字段。
+
+| 字段 | 语义 |
+|---|---|
+| gatePolicy | 旧 v1 或新 gate-v2。与用例集 rulesVersion 分开 |
+| gateScope | FIXTURE_LABEL 允许样本行为标签变化。HTTP_DEPLOYMENT 允许同环境的部署变化。ENVIRONMENT_MISMATCH 超出边界。历史为 null |
+| verdict | PASS、REVIEW、BLOCK 或 null。运行中与未计算的旧任务为空 |
+| reasons | 去重原因代码数组，顺序不代表优先级。与 verdict 一起写入，未计算为 null |
+
+报告仍以 baselineExecutionId 为游标。未结束返回 409 REPORT_NOT_READY，即使 completed 已等于 total。新字段 pairs.items[].gate 为 GateDetail，历史为 null。以下是[任务 14](evidence/12-gate.jsonl)第一对的摘录。
+
+```json
+{"caseKey":"length","severity":"CRITICAL","repeatNo":1,"baselineExecutionId":"27","candidateExecutionId":"28","baselineState":"PASS","candidateState":"BUSINESS_FAIL","gate":{"change":"REGRESSED","reasons":["NEW_CRITICAL_FAILURE"],"baselineAttemptId":"29","candidateAttemptId":"31","baselineError":null,"candidateError":null,"regressed":["m"],"recovered":[],"persistent":[]}}
+```
+
+- change 取 REGRESSED、IMPROVED、UNCHANGED 或 INCOMPARABLE。regressed、recovered、persistent 分别列出新增失败、已修复、持续失败的规则。不可比时三个数组均为空。NORMAL 仍返回变化，不产生关键失败原因。
+- reasons 的关键类为 NEW_CRITICAL_FAILURE、PERSISTING_CRITICAL_FAILURE。不可比类为 TIMEOUT、MISSING、EXECUTION_ERROR、INSUFFICIENT_EVIDENCE、ENVIRONMENT_MISMATCH。任务另有 NO_CRITICAL_COVERAGE 或 CRITICAL_PASSED。详见[策略](GATE-12.md)。
+- 从两侧字符串 executionId 查 GET /api/v1/executions/{id}/attempts，按对应的字符串 attemptId 取最终断言、预期、实际与 evidence。无有效尝试时引用为 null。baselineError、candidateError 保留最终错误码。超时计入执行异常，缺失单列。费用未知。
+- 首次有效 PUT 为 201，同载荷重传为 200，未被接受且失效的尝试返回 409 STALE_ATTEMPT，已提交但内容改变返回 409 RESULT_CONFLICT。重复读取、PUT 和重启均不重新计算已保存的建议。

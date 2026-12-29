@@ -112,3 +112,7 @@ docker compose -f deploy/compose.yaml -f deploy/bench.yaml down -v
 ## 11｜模型实验离线验证
 
 仓库根目录用引擎虚拟环境执行 python -m pytest -q deploy/test_model.py 和 python deploy/check_model.py。前者验证计划、异常、重传和脱敏，后者复核本次完整归档的顺序、配置、平台指纹、追踪关系、断言和用量。CI 无模型凭证，无付费动作。实验栈准备与隔离见[实测](MODEL-11.md)。
+
+## 12｜门禁回归
+
+在 [09 独占栈](../README.md#受控-http-演示) 运行 python deploy/verify_gate.py。覆盖真实 HTTP 传输与本机独立服务、固定行程样本，以及受控过期组。脚本会停止并恢复 Worker、重启 server，要求没有其他任务在用该环境。标准输出为十份 API 报告，Chrome 通过 web/gate-demo.mjs 核对。另按原命令运行 queue_smoke.py --interrupt-broker --crash 验证恢复后的 BLOCK 和 REVIEW。CI 不启动应用实验、模型实验或压测。[矩阵与编号](GATE-12.md) · [本机验证](VALIDATION.md)

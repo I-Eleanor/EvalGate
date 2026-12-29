@@ -68,6 +68,8 @@ try {
     await page.locator('h1').filter({ hasText: '任务 #' + task.taskId + ' ' }).waitFor()
     await page.getByRole('heading', { name: '版本对比' }).waitFor({ timeout: 60000 })
     await page.getByText(/实际 HTTP 请求/).waitFor()
+    assert.equal(await page.locator('.gate b').innerText(),
+      error || ref === 'other' ? 'REVIEW' : ref === 'wrong' ? 'BLOCK' : 'PASS')
     assert.deepEqual(await page.locator('.stats b').allTextContents(),
       error ? ['1','0','1','0'] : ref === 'wrong' ? ['1','1','0','0'] : ['2','0','0','0'])
     await page.getByRole('button', { name: '查看证据' }).click()

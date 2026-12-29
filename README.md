@@ -4,17 +4,19 @@
 
 通过受控 HTTP 或固定样本比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**[08 技术审计与验收基线](docs/AUDIT-08.md) · [第二轮目标](docs/ROUND2.md) · [08–14 路线图](docs/ROADMAP.md) · [当前交接](docs/HANDOFF.md)**。[09 HTTP 接入与实测](docs/HTTP-09.md) · [可复制演示](#受控-http-演示)。**[10 双应用工作台实测与复跑](docs/APPS-10.md)** · [逐次证据](docs/evidence/10-apps.jsonl)。**[11 Flash 真实配对实验](docs/MODEL-11.md)** · [24 次脱敏调用](docs/evidence/11-model.jsonl)。首轮记录保留如下。
+**[08 技术审计与验收基线](docs/AUDIT-08.md) · [第二轮目标](docs/ROUND2.md) · [08–14 路线图](docs/ROADMAP.md) · [当前交接](docs/HANDOFF.md)**。[09 HTTP 接入与实测](docs/HTTP-09.md) · [可复制演示](#受控-http-演示)。**[10 双应用工作台实测与复跑](docs/APPS-10.md)** · [逐次证据](docs/evidence/10-apps.jsonl)。**[11 Flash 真实配对实验](docs/MODEL-11.md)** · [24 次脱敏调用](docs/evidence/11-model.jsonl)。
 
-**首轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。PRD 部分满足，发布建议仍需人工判读，费用未知。
+**[12 自动质量门禁与报告](docs/GATE-12.md)** · [Chrome 混合批次](docs/evidence/12-gate.png) · [十批持久化报告](docs/evidence/12-gate.jsonl)。Java 根据最终断言给出 PASS、REVIEW 或 BLOCK，支持从原因直达执行证据，仅提供建议。
+
+**首轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。首轮当时依赖人工判读。平台费用未知。
 
 [查看固定样本报告](docs/evidence/07-report.png) · [定位跨天重复](docs/evidence/07-alias.png) · [区分两次超时与一项异常](docs/evidence/07-timeout.png)
 
-**双应用隔离对照、故障复现和模拟性能实验。** [运行方法与实测数据](docs/SYSTEM_TESTS.md) · [学习档案](docs/learning/06-system.md)。在仓库根目录执行 `python deploy/verify_06.py` 可离线复核。实际应用走独立 Python 测试入口，真实模型未验证。
+**双应用隔离对照、故障复现和模拟性能实验。** [运行方法与实测数据](docs/SYSTEM_TESTS.md) · [学习档案](docs/learning/06-system.md)。在仓库根目录执行 `python deploy/verify_06.py` 可离线复核。实际应用走独立 Python 测试入口，06 当时未验证真实模型。
 
 **浏览器固定样本。** 在工作台创建任务、跟踪进度、对比版本并查看脱敏断言。[演示步骤](#浏览器固定样本演示) · [验收记录](docs/VALIDATION.md) · [学习档案](docs/learning/05-web.md)。
 
-Java 写 MySQL 发件箱，经 RabbitMQ 下发单场景，独立 Python Worker 认领、评测、暂存并回传。Java 负责重试和终态汇总。默认 Compose 启用调度，单独运行 JAR 默认只规划任务。报告可查询配对结果，门禁和真实费用仍未计算。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
+Java 写 MySQL 发件箱，经 RabbitMQ 下发单场景，独立 Python Worker 认领、评测、暂存并回传。Java 负责重试和终态汇总。默认 Compose 启用调度，单独运行 JAR 默认只规划任务。新任务随终态保存门禁建议，历史 v1 报告不回填。实际费用未知。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
 
 ## 单独复现离线评测
 
@@ -96,6 +98,8 @@ python deploy/verify_http.py
 
 脚本自动启动独立 Chrome 上下文，写入 8 批任务并核对目标、队列、MySQL 和幂等回调。只在独占测试栈运行。手动操作时打开[工作台](http://127.0.0.1:5173/)，展开「接入 HTTP 目标」，新建项目，分别选择 stable 和 wrong 并填写不同显示名登记。用例标识 length，输入 `{"cm":100}`，预期 `{"m":1,"exact":true}`。创建用例集，再创建任务。查看证据可见候选 m 实际为 10。其他目标和失败语义见[接入手册](docs/HTTP-09.md)。
 
+在上面的独占栈运行 `python deploy/verify_gate.py` 验证门禁。该脚本另建 10 批任务，暂停消费并缩短一批测试任务的截止时间，验证迟到拒绝、重传与 Java 重启，核对数据库、API 和 Chrome。执行期间请勿提交其他任务。[判定表与复现](docs/GATE-12.md)。
+
 完成后用 `docker compose -f deploy/compose.yaml -f deploy/http.yaml down` 停止。仅当确认项目名与本次临时资源一致且无需保留记录，才追加 `-v --rmi local`。普通 Compose 不加载 HTTP 目标。
 
 ## 浏览器固定样本演示
@@ -103,14 +107,14 @@ python deploy/verify_http.py
 在全新隔离环境中启动上面的完整 Compose，打开 [工作台](http://127.0.0.1:5173/)（自定义端口请替换 5173）。只有手动载入时才写入样本目录。页面只访问 Java 的公开接口。所有版本都是内存替身，不访问真实项目或模型。
 
 1. 点「载入固定样本」。选项目 `eg-trip-v1`、基线 `baseline`、用例集 `itinerary` v1，重复次数 1。每批共 2 个执行单元。选择下表中的候选并点「创建任务」。
-2. 在进度页查看通过、业务失败、执行异常和缺失。即使已完成 2/2，仍可能需要等一次服务端汇总。任务结束后自动显示版本对比。门禁未计算，费用未知。
+2. 在进度页查看通过、业务失败、执行异常和缺失。即使已完成 2/2，仍可能需要等一次服务端汇总。任务结束后自动显示版本对比。门禁只在终态显示，费用未知。
 3. 在 `two-days` 行点「查看证据」，核对两侧的最终尝试、断言和事实。展开「任务追踪与复现配置」可查快照。返回工作台切换候选，或从历史打开已有任务。
 
 | 候选 | 可观察结果 |
 |---|---|
-| `reordered` | 调换两天的安排，两个版本均通过 |
-| `alias` | 仅候选业务失败。规则 `cross_day_duplicates` 预期空数组，实际 `poi-1` 出现在第 1、2 天 |
-| `timeout` | 候选两次 TIMEOUT，执行异常只计 1 项。配对无法比较 |
+| `reordered` | PASS · 调换两天的安排，两个版本均通过 |
+| `alias` | BLOCK · 仅候选业务失败。规则 `cross_day_duplicates` 预期空数组，实际 `poi-1` 出现在第 1、2 天 |
+| `timeout` | REVIEW · 候选两次 TIMEOUT，执行异常只计 1 项。配对无法比较 |
 
 自动演示需要 Google Chrome。Windows 默认使用本机指定的 Chrome 路径，其他安装位置可设置 `CHROME_PATH`。以下命令在根目录运行，写入三批任务。脚本用独立无头窗口并模拟一次 POST 响应丢失，刷新后以同键确认。仅在隔离测试项目中运行。
 

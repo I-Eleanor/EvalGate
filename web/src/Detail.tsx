@@ -4,6 +4,7 @@ import { Button, Drawer, Spin } from 'antd'
 import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { catalog, list, summary, terminal, type Pair, type Schema, type Task } from './api'
 import { lazyTable, date, describe, Failure, Status } from './shared'
+import { Gate, RuleChanges, changes } from './Gate'
 
 const Table = lazyTable<Pair>()
 
@@ -30,7 +31,7 @@ function Progress({ id }: { id: string }) {
           <p>{info.snapshots.baseline?.configSnapshot.contract === 'http-v1' ? '实际 HTTP 请求' :
             info.snapshots.baseline?.targetRef === 'fixture' ? '固定样本' : '来源待核对'}　·　{info.suite}　·　每个场景重复 {task.repetitions} 次　·　{date(task.createdAt)} 创建</p>
         </div>
-        <div className="gate">门禁 <b>{task.verdict ?? '未计算'}</b>　费用 <b>未知</b></div>
+        <small>{!done && '门禁等待汇总　·　'}费用未知</small>
       </div>
       <section className="panel summary" aria-live="polite">
         <div className="row">
@@ -56,6 +57,7 @@ function Progress({ id }: { id: string }) {
 }
 
 export function difference(pair: Pair) {
+  if (pair.gate) return changes[pair.gate.change]
   const { baselineState: a, candidateState: b } = pair
   if (a === 'PASS' && b === 'PASS') return '均通过'
   if (a === 'PASS' && b === 'BUSINESS_FAIL') return '新增失败'
@@ -81,17 +83,27 @@ function Report({ task, base, candidate }: { task: Task, base: string, candidate
   function change(diff: string, pair?: Pair) {
     setParams({ ...(diff && { diff }), ...(pair && { pair: pair.baselineExecutionId }) })
   }
-  const rows = pairs.filter(p => !filter || difference(p) === filter)
+  const normal = pairs.filter(p => p.severity === 'NORMAL')
+  const options = task.verdict ? Object.values(changes) : ['新增失败', '已修复', '持续失败', '均通过', '无法比较']
+  const rows = filter === '非关键' ? normal : pairs.filter(p => !filter || difference(p) === filter)
   return <>
+    <Gate task={task} pairs={pairs} open={pair => change('', pair)}/>
     <div className="row sub"><h2>版本对比</h2>
       <label className="filter">差异筛选
         <select value={filter} onChange={e => change(e.target.value)}>
           <option value="">全部配对 ({pairs.length})</option>
-          {['新增失败', '已修复', '持续失败', '均通过', '无法比较'].map(key =>
+          {normal.length > 0 && <option value="非关键">非关键 ({normal.length})</option>}
+          {options.map(key =>
             <option key={key} value={key}>{key} ({pairs.filter(p => difference(p) === key).length})</option>)}
         </select>
       </label>
     </div>
+    {task.verdict && <div className="breakdown panel">
+      {[pairs, ...(normal.length ? [normal] : [])].map(group => <div key={group === pairs ? 'all' : 'normal'}>
+        <b>{group === pairs ? '全部配对' : '其中非关键'}</b>
+        {options.map(key => <span key={key}>{key} <strong>{group.filter(p => difference(p) === key).length}</strong></span>)}
+      </div>)}
+    </div>}
     <div className="compare scores">
       {(['baselineState', 'candidateState'] as const).map((key, i) => {
         const count = (state: Schema['State']) => pairs.filter(p => p[key] === state).length
@@ -102,14 +114,16 @@ function Report({ task, base, candidate }: { task: Task, base: string, candidate
         </div>
       })}
     </div>
-    <Table className="panel" rowKey="baselineExecutionId" dataSource={rows}
+    <Table key={filter} className="panel" rowKey="baselineExecutionId" dataSource={rows}
       pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }} scroll={{ x: 740 }}
       columns={[
-        { title: '场景', render: (_, p) => <b>{p.caseKey} {p.severity === 'CRITICAL' && <small>关键</small>}</b> },
+        { title: '场景', render: (_, p) => <b>{p.caseKey} <small>{p.severity === 'CRITICAL' ? '关键' : '非关键'}</small></b> },
         { title: '重复序号', dataIndex: 'repeatNo' },
-        { title: '基线', render: (_, p) => <Status value={p.baselineState}/> },
-        { title: '候选', render: (_, p) => <Status value={p.candidateState}/> },
-        { title: '差异', render: (_, p) => <b className={difference(p) === '新增失败' ? 'red' : ''}>{difference(p)}</b> },
+        { title: '基线', render: (_, p) => <Result state={p.baselineState} error={p.gate?.baselineError}/> },
+        { title: '候选', render: (_, p) => <Result state={p.candidateState} error={p.gate?.candidateError}/> },
+        { title: '差异与依据', width: '32%', render: (_, p) => <>
+          <b className={p.gate?.change === 'REGRESSED' ? 'red' : ''}>{difference(p)}</b>
+          <RuleChanges gate={p.gate}/></> },
         { title: '', render: (_, p) => <Button type="link" onClick={() => change(filter, p)}>查看证据 <ArrowRightOutlined/></Button> },
       ]}/>
     <Drawer open={!!selected} onClose={() => change(filter)} size={760} title="执行证据" destroyOnHidden>
@@ -118,10 +132,15 @@ function Report({ task, base, candidate }: { task: Task, base: string, candidate
   </>
 }
 
+function Result({ state, error }: { state: Schema['State'], error?: string | null }) {
+  return <><Status value={state}/>{error && <small className="error-code">{error === 'TIMEOUT' ? '超时 · ' : ''}{error}</small>}</>
+}
+
 function Evidence({ taskId, pair, base, candidate }: { taskId: string, pair: Pair, base: string, candidate: string }) {
   return <>
     <h2>{pair.caseKey} · 第 {pair.repeatNo} 次</h2>
     <p>夹具 {pair.fixtureRef}　·　重放策略 {pair.replayPolicy}　·　{difference(pair)}</p>
+    <RuleChanges gate={pair.gate}/>
     <History taskId={taskId} pair={pair} title={'候选 · ' + candidate} role="CANDIDATE" id={pair.candidateExecutionId}/>
     <History taskId={taskId} pair={pair} title={'基线 · ' + base} role="BASELINE" id={pair.baselineExecutionId}/>
   </>

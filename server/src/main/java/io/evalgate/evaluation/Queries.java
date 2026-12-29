@@ -11,7 +11,7 @@ interface Queries {
         SELECT CAST(t.id AS CHAR) taskId, CAST(t.project_id AS CHAR) projectId,
                CAST(t.baseline_id AS CHAR) baselineId, CAST(t.candidate_id AS CHAR) candidateId,
                CAST(t.suite_version_id AS CHAR) suiteVersionId, t.repetitions,t.status,t.total,
-               t.trace_id traceId,t.gate_policy gatePolicy,t.verdict,t.reasons,
+               t.trace_id traceId,t.gate_policy gatePolicy,t.gate_scope gateScope,t.verdict,t.reasons,
                DATE_FORMAT(t.created_at,'%Y-%m-%dT%H:%i:%s.%fZ') createdAt,
                DATE_FORMAT(t.deadline_at,'%Y-%m-%dT%H:%i:%s.%fZ') deadlineAt,
                COUNT(IF(e.state IN ('PASS','BUSINESS_FAIL','EXECUTION_ERROR','MISSING'),1,NULL)) completed,
@@ -50,7 +50,7 @@ interface Queries {
     @Select("""
         SELECT CAST(b.id AS CHAR) baselineExecutionId,CAST(d.id AS CHAR) candidateExecutionId,
                c.case_key caseKey,c.severity,b.repeat_no repeatNo,b.state baselineState,d.state candidateState,
-               c.fixture_ref fixtureRef,c.replay_policy replayPolicy
+               c.fixture_ref fixtureRef,c.replay_policy replayPolicy,b.gate_detail gate
         FROM execution b JOIN execution d ON d.task_id=b.task_id AND d.case_item_id=b.case_item_id
              AND d.repeat_no=b.repeat_no AND d.role='CANDIDATE'
         JOIN case_item c ON c.id=b.case_item_id

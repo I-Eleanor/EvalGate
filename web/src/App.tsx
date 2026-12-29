@@ -112,6 +112,8 @@ function Project({ id }: { id: string }) {
           return <b>{info.base} → {info.candidate}</b>
         } },
         { title: '状态', render: (_, t) => <Status value={t.status}/> },
+        { title: '门禁建议', render: (_, t) => t.verdict ? <span className={'badge ' + t.verdict}>{t.verdict}</span> :
+          t.status === 'RUNNING' || t.status === 'QUEUED' ? '等待汇总' : '未计算' },
         { title: '完成 / 计划', render: (_, t) => t.completed + ' / ' + t.total },
         { title: '业务失败', dataIndex: 'businessFailed' },
         { title: '创建时间', render: (_, t) => date(t.createdAt) },

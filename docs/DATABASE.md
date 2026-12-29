@@ -10,10 +10,10 @@
 | app_version | id, project_id, label, target_ref, config_snapshot, fingerprint | 项目内 label 唯一。快照含代码提交、模型、提示词、知识库和配置版本，仅记录凭证引用 |
 | suite_version | id, project_id, suite_key, revision, dataset_hash, rules_version | 项目、suite_key、revision 联合唯一 |
 | case_item | id, suite_version_id, case_key, input_json, expected_json, severity, fixture_ref, replay_policy | 版本内 case_key 唯一，场景保留完整多轮步骤 |
-| eval_task | id, project_id, baseline_id, candidate_id, suite_version_id, repetitions, request_key, request_hash, trace_id, status, created_at, deadline_at, gate_policy, verdict, reasons | UNIQUE(project_id, request_key)，索引(project_id, created_at, id) |
-| execution | id, task_id, role, case_item_id, repeat_no, isolation_id, state, generation, current_attempt_id, final_attempt_id | UNIQUE(task_id, role, case_item_id, repeat_no)，隔离标识唯一，索引(task_id, state) |
+| eval_task | id, project_id, baseline_id, candidate_id, suite_version_id, repetitions, request_key, request_hash, trace_id, status, created_at, deadline_at, gate_policy, gate_scope, verdict, reasons | UNIQUE(project_id, request_key)，索引(project_id, created_at, id) |
+| execution | id, task_id, role, case_item_id, repeat_no, isolation_id, state, generation, current_attempt_id, final_attempt_id, gate_detail | UNIQUE(task_id, role, case_item_id, repeat_no)，隔离标识唯一，索引(task_id, state) |
 | attempt | id, execution_id, attempt_no, worker_id, claim_id, lease_until, deadline_at, status, started_at, finished_at, error_code | UNIQUE(execution_id, attempt_no)，claim_id 唯一，索引(status, lease_until) |
-| attempt_result | attempt_id, payload_hash, outcome, assertions_json, evidence_json, timings_json, tokens_in, tokens_out, cost, currency, pricing_version | attempt_id 主键。每次尝试最多一份不可变结果。成本 DECIMAL，可空 |
+| attempt_result | attempt_id, payload_hash, outcome, assertions_json, evidence_json, timings_json, verified_rules, tokens_in, tokens_out, cost, currency, pricing_version | attempt_id 主键。每次尝试最多一份不可变结果。成本 DECIMAL，可空 |
 | outbox_event | id, execution_id, generation, status, available_at, send_count, last_error | UNIQUE(execution_id, generation)，索引(status, available_at)，事件 ID 同时是消息 ID |
 
 一个项目有多个应用版本和用例集版本。任务固定两个同项目的不同版本、一个已冻结的用例集版本和门禁规则。角色 BASELINE/CANDIDATE 通过任务映射版本。每个 Execution 包含多次 Attempt，最终结果只能指向所属执行的一次有效尝试。外键限制删除历史引用，跨表归属由事务校验。已发布版本不可原地修改。数据清理仅针对隔离夹具，验收报告不含原始密钥或对话隐私。
@@ -24,7 +24,7 @@
 2. **投递**。短事务锁定一批到期事件后释放连接，事务外发 MQ。发布确认且未发生无法路由退回才标已发送。失败退避，发布进程崩溃后回收超时锁。重复投递沿用原事件 ID 和代次。
 3. **认领**。按执行 ID、代次与可认领状态条件更新并创建 Attempt，同事务绑定 current_attempt_id。认领响应丢失时同一 claim_id 返回原尝试，其他消费者不能接管有效租约。消息重投不自动新增尝试。
 4. **结果**。先按 attempt_id 查已有结果，内容相同直接确认。新结果必须校验执行归属、当前尝试、租约和截止时间，事务写结果并更新 Attempt 与 Execution。业务失败直接终结，允许重试的技术异常在同一事务递增代次并写新 outbox。只有事务提交后才返回成功。过期和冲突仅留脱敏审计，不能改写有效结果。
-5. **汇总**。按 task_id 汇总执行行，避免所有 Worker 竞争更新同一个任务计数。Java 在最终提交后的独立事务中锁任务行，校验预期总数与终态数，按设计应写入门禁和原因。实际只更新任务状态，详见本页末节。定时扫描补做漏掉的汇总。超时未完成项先标缺失，再汇总。结果按 final_attempt_id 计一次，费用汇总仍为设计目标。
+5. **汇总**。按 task_id 汇总执行行，避免所有 Worker 竞争更新同一个任务计数。Java 在最终提交后的独立事务中锁任务行，校验预期总数与终态数，对新任务同时写入门禁、原因和配对证据引用，详见本页末节。定时扫描补做漏掉的汇总。超时未完成项先标缺失，再汇总。结果按 final_attempt_id 计一次，费用汇总仍为设计目标。
 
 ## 状态语义
 
@@ -50,3 +50,15 @@
 ## 11｜无模式迁移
 
 每对创建单场景单重复任务，数据库 repeat_no 均为 1。跨批重复号取场景 input.iteration。通过 task_id、execution.id、final_attempt_id 和 isolation_id 与外部回执关联。应用版本按 targetRef 识别实验侧。模型用量与脱敏调用号仅存于[外部归档](evidence/11-model.jsonl)，attempt_result 的 usage 沿用 HTTP 空值。清理独占卷后由归档复核。
+
+## 12｜Flyway V3 与终态一致性
+
+[V3](../server/src/main/resources/db/migration/V3__quality_gate.sql) 只增加三个可空列，不重写 V1、V2 及已有证据。
+
+- eval_task.gate_scope 在计划时冻结允许的变更范围。新任务写 gate_policy=gate-v2。旧 v1 任务即使升级后收尾也只更新状态，不反推建议。
+- attempt_result.verified_rules 是 Java 校验快照、来源、事实、规则全集和结果后写入的规则名到布尔值的 JSON 映射。异常与历史结果不补写。与原断言同事务插入且不可覆盖。仅收尾用，避免为每个配对重新解析全部事实。
+- execution.gate_detail 只存在于已计算的 BASELINE 行。利用唯一键 (task_id,role,case_item_id,repeat_no) 找到唯一候选。JSON 保存两侧最终尝试号、错误码、配对变化、原因和规则列表。两侧 execution.final_attempt_id 仍受组合外键约束。缺失时通过执行号查过期历史。
+
+扫描先找满足分母的批次，再逐批开启事务，锁定尚未结束的任务行并复核终态数。按最终尝试联查 REPORTED 结果，分批写入配对，最后一次更新 status、verdict 和 reasons。事务回滚不暴露半份报告。并发扫描者获得锁时已结束则跳过。任务摘要只含去重代码，证据随配对分页。
+
+升级前备份数据库并停止旧写端，使用新 JAR 启动 Flyway 后再恢复消费者。禁止混跑两版收尾逻辑。回退需要恢复升级前备份与匹配的程序、卷和凭证，不能把旧二进制直接指向已产生新数据的库。本机用含两批旧报告的隔离卷验证 V2 → V3，未验证生产回退。

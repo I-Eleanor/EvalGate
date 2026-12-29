@@ -203,7 +203,7 @@ components:
         repetitions: { type: integer }
     Task:
       type: object
-      required: [taskId, projectId, baselineId, candidateId, suiteVersionId, repetitions, status, total, completed, passed, businessFailed, executionErrors, missing, pending, running, traceId, gatePolicy, verdict, reasons, createdAt, deadlineAt]
+      required: [taskId, projectId, baselineId, candidateId, suiteVersionId, repetitions, status, total, completed, passed, businessFailed, executionErrors, missing, pending, running, traceId, gatePolicy, gateScope, verdict, reasons, createdAt, deadlineAt]
       properties:
         taskId: { type: string }
         projectId: { type: string }
@@ -222,13 +222,34 @@ components:
         running: { type: integer }
         traceId: { type: string }
         gatePolicy: { type: string }
-        verdict: { type: [string, 'null'] }
-        reasons: {}
+        gateScope: { type: [string, 'null'], enum: [FIXTURE_LABEL, HTTP_DEPLOYMENT, ENVIRONMENT_MISMATCH, null] }
+        verdict: { type: [string, 'null'], enum: [PASS, REVIEW, BLOCK, null] }
+        reasons:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/GateReason' }
         createdAt: { type: string }
         deadlineAt: { type: string }
+    GateReason:
+      type: string
+      enum: [CRITICAL_PASSED, NEW_CRITICAL_FAILURE, PERSISTING_CRITICAL_FAILURE, NO_CRITICAL_COVERAGE, TIMEOUT, MISSING, EXECUTION_ERROR, INSUFFICIENT_EVIDENCE, ENVIRONMENT_MISMATCH]
+    GateDetail:
+      type: object
+      required: [change, reasons, baselineAttemptId, candidateAttemptId, baselineError, candidateError, regressed, recovered, persistent]
+      properties:
+        change: { type: string, enum: [REGRESSED, IMPROVED, UNCHANGED, INCOMPARABLE] }
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/GateReason' }
+        baselineAttemptId: { type: [string, 'null'] }
+        candidateAttemptId: { type: [string, 'null'] }
+        baselineError: { type: [string, 'null'] }
+        candidateError: { type: [string, 'null'] }
+        regressed: { type: array, items: { type: string } }
+        recovered: { type: array, items: { type: string } }
+        persistent: { type: array, items: { type: string } }
     Pair:
       type: object
-      required: [baselineExecutionId, candidateExecutionId, caseKey, severity, repeatNo, baselineState, candidateState, fixtureRef, replayPolicy]
+      required: [baselineExecutionId, candidateExecutionId, caseKey, severity, repeatNo, baselineState, candidateState, fixtureRef, replayPolicy, gate]
       properties:
         baselineExecutionId: { type: string }
         candidateExecutionId: { type: string }
@@ -237,6 +258,10 @@ components:
         repeatNo: { type: integer }
         baselineState: { $ref: '#/components/schemas/State' }
         candidateState: { $ref: '#/components/schemas/State' }
+        gate:
+          oneOf:
+            - { $ref: '#/components/schemas/GateDetail' }
+            - { type: 'null' }
         fixtureRef: { type: string }
         replayPolicy: { $ref: '#/components/schemas/Replay' }
     Execution:

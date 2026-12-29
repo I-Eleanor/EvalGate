@@ -20,6 +20,15 @@ public class Targets {
 
     private final Map<String,Map<String,Object>> options = new TreeMap<>();
     private final Map<String,Fixture> fixtures;
+    private record Environment(String host, String credentialRef, int timeoutMs) {}
+    private final Map<String,Environment> environments = new HashMap<>();
+
+    String comparisonScope(String base, String candidate) {
+        if ("fixture".equals(base) && "fixture".equals(candidate)) return "FIXTURE_LABEL";
+        var environment = environments.get(base);
+        return environment != null && environment.equals(environments.get(candidate))
+                ? "HTTP_DEPLOYMENT" : "ENVIRONMENT_MISMATCH";
+    }
 
     Targets(Json json, @Value("${evalgate.targets:}") String file,
             @Value("${evalgate.fixtures:fixtures.json}") String samples) throws IOException {
@@ -34,6 +43,7 @@ public class Targets {
                     || !t.credentialRef.matches("EG_TARGET_[A-Z0-9_]{1,40}")
                     || !t.deployment.matches(Catalog.KEY) || t.timeoutMs < 100 || t.timeoutMs > 10000)
                 throw new IllegalArgumentException("Invalid HTTP target");
+            environments.put(ref, new Environment(t.host,t.credentialRef,t.timeoutMs));
             options.put(ref, Map.of("contract",HTTP,"deployment",t.deployment,"mappingHash",
                     json.hash(List.of(t.host,t.credentialRef,t.deployment,t.timeoutMs)),
                     "timeoutMs",t.timeoutMs,"replay","NEVER"));

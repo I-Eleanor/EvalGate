@@ -69,6 +69,8 @@ jobs:
         run: npm --prefix web run demo
       - name: Check HTTP workbench, receipts, callback replay and canary
         run: python deploy/verify_http.py
+      - name: Verify gate matrix, restart, database and Chrome reports
+        run: python deploy/verify_gate.py
       - name: Run fixed samples through the queue
         run: python deploy/queue_smoke.py --interrupt-broker --crash
       - name: Container logs

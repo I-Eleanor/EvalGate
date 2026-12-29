@@ -25,6 +25,12 @@ test.each([
   expect(difference({ baselineState: a, candidateState: b } as Pair)).toBe(diff)
 })
 
+test('server gate takes precedence over apparent status changes', () => {
+  const pair = { baselineState: 'PASS', candidateState: 'BUSINESS_FAIL' } as Pair
+  expect(difference({ ...pair, gate: { change: 'INCOMPARABLE' } } as Pair)).toBe('不可比')
+  expect(difference({ ...pair, baselineState: 'BUSINESS_FAIL', gate: { change: 'REGRESSED' } } as Pair)).toBe('退化')
+})
+
 test('all results arriving before reconciliation must not stop polling', () => {
   const task = { status: 'RUNNING', total: 2, completed: 2 } as Task
   expect(pollDelay(task)).toBe(2000)

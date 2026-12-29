@@ -20,7 +20,7 @@ docs/         设计、决策、验收、交接与学习档案
 | Java catalog | 管项目、不可变应用版本和用例集版本。通过模块接口提供快照。 |
 | Java evaluation | 拆分执行单元、认领租约、管理尝试和结果。持有任务状态更新权。 |
 | Java dispatch | 同事务登记待投递事件，后台发布与核对超时。调用 evaluation 的状态转移接口，不跨包直接改表。 |
-| Java reporting | 提供两侧有效结果与配对，浏览器展示差异。保留门禁规则版本，未计算发布建议。Java 是平台 MySQL 唯一读写服务。 |
+| Java reporting | 在终态事务按冻结策略保存配对、原因与建议。浏览器展示差异和证据。Java 是平台 MySQL 唯一读写服务。 |
 | FastAPI | 单独进程，提供 Python 运行健康检查及必要内部诊断。无前端业务入口，不消费队列，不代表 Worker 健康。 |
 | Worker | 消费 RabbitMQ，向 Java 认领并续租，在隔离应用上执行场景，产生脱敏证据并回调。每实例独享一个 SQLite 持久卷，只存待回传结果。稳定实例名绑定卷，缩容前排空。 |
 | Python 评测库 | 受控适配器调用测试应用 API，必要时用只读账号核对隔离测试库。断言是可复用函数，pytest 运行固定样本与回归测试，Worker 直接调用函数，不并发启动 pytest.main。 |
@@ -85,3 +85,9 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 ## 11｜模型实验边界
 
 [实验驱动](../deploy/run_model.py)通过项目 API 注册两个受控部署。独占队列和单 Worker（EG_SERIAL=1，预取一条）逐批下发，接收进程只经私有管道交给宿主驱动。驱动验证封存配置及预期收件，再通过 HTTPS 请求供应商，凭证仅读取到该进程内。Worker、Java、前端均不接触模型凭证。只传编号，模型输入从合成数据构造。默认 Compose 沿用预取两条，不加载实验或应用。详见[对照与限制](MODEL-11.md)。
+
+## 12｜Java 决策与工作台
+
+[Catalog](../server/src/main/java/io/evalgate/catalog/Catalog.java) 在计划阶段复核两侧指纹与受控映射，固化变更范围。[Evidence](../server/src/main/java/io/evalgate/evaluation/Evidence.java) 复算回调并生成已核验规则集合。[QualityGate](../server/src/main/java/io/evalgate/evaluation/QualityGate.java) 在原收尾扫描内读取最终结果，在同一事务写入[终态和报告](DATABASE.md)。没有新的服务、部署动作或跨任务聚合。
+
+工作台按[API](API.md)读取已保存的结论，展示规则变动、错误码和非关键分组。旧任务仅展示原状态对比。门禁面向同批提交的角色。跨批实验按 [11 的 side](MODEL-11.md) 离线归组。平台核心不读取两个原应用、实验清单或模型凭证。
