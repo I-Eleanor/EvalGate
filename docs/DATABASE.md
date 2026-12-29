@@ -46,3 +46,7 @@
 ## 10｜证据关联
 
 无迁移。沿用 V2 的任务、执行、尝试、结果和发件箱。外部 JSONL 中 taskId、execution、received.attemptId、message 分别对应这四个实体的任务、执行、尝试、发件箱主键。received.receipt 对应执行 isolation_id。traceId 由同一任务的两侧共享。MySQL 保存平台预期、断言和结果，独立工单快照、行程投影、清理与负向探测只在[脱敏实验记录](evidence/10-apps.jsonl)。不保存访问凭证。
+
+## 11｜无模式迁移
+
+每对创建单场景单重复任务，数据库 repeat_no 均为 1。跨批重复号取场景 input.iteration。通过 task_id、execution.id、final_attempt_id 和 isolation_id 与外部回执关联。应用版本按 targetRef 识别实验侧。模型用量与脱敏调用号仅存于[外部归档](evidence/11-model.jsonl)，attempt_result 的 usage 沿用 HTTP 空值。清理独占卷后由归档复核。

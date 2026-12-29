@@ -167,10 +167,14 @@ async def main():
     assert not args.output.with_suffix(".pending").exists()
     if not args.approved_seal:
         return await run(None, args.output)
+    if os.getenv("EG_SERIAL") != "1" or not args.credential_file:
+        raise SystemExit("need isolated serial worker and approved credential")
     if args.approved_seal != SEAL or reserve() > RULES["maxCny"]*1_000_000 or len(PLAN) != 24:
         raise SystemExit("unapproved plan")
     key, = re.findall(r"(?m)^DEEPSEEK_API_KEY\s*=\s*([^\s#]+)", args.credential_file.read_text(encoding="utf8"))
     key = key.strip("'\"")
+    if not re.fullmatch("[a-zA-Z0-9_.-]{16,256}", key):
+        raise SystemExit("invalid credential format")
     async with httpx.AsyncClient(headers={"Authorization": "Bearer "+key}, trust_env=False,
                                  timeout=8, follow_redirects=False) as client:
         response = await client.get("https://api.deepseek.com/models")

@@ -108,3 +108,7 @@ docker compose -f deploy/compose.yaml -f deploy/bench.yaml down -v
 ## 10｜双应用工作台
 
 [可复跑实验与实际结果](APPS-10.md)替代 06 对最终交付的推断。原始记录按历史语义保留。双应用独立实验和普通 CI 分开，参见[验证](VALIDATION.md)。
+
+## 11｜模型实验离线验证
+
+仓库根目录用引擎虚拟环境执行 python -m pytest -q deploy/test_model.py 和 python deploy/check_model.py。前者验证计划、异常、重传和脱敏，后者复核本次完整归档的顺序、配置、平台指纹、追踪关系、断言和用量。CI 无模型凭证，无付费动作。实验栈准备与隔离见[实测](MODEL-11.md)。

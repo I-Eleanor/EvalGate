@@ -112,3 +112,7 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 ## 10｜受控目标的执行异常
 
 浏览器、Java、消息和回调结构沿用 09。目标仍须返回 200 application/json，并回显相同 deployment、receipt。业务输出带 output。无法形成业务观测时省略 output，返回顶层 errorCode。匹配回执的 TIMEOUT 表示测试服务报告上游超时，传输超时也归入 TIMEOUT，需结合外部收件区分。INSUFFICIENT_EVIDENCE、未知错误码、错误码和输出并存、错误回执均按缺证处理。错误响应不能提供成功断言。仍只发送一次。见[应用字段和证据](APPS-10.md)。
+
+## 11｜受控分流实验
+
+沿用 http-v1 与 equals-v1。input 为 {"scenario":731,"iteration":1} 形式，output 仅含整数 route，replayPolicy=NEVER。部署引用 base、hint 各自绑定配置摘要前 48 位，完整 config 是外部实验指纹，fingerprint 是平台版本指纹。外部 JSONL 以 case、repeat、side 标识样本，taskId、traceId、attemptId、receipt、execution 对接平台，platformRole 只表示当批提交位置。sent、callId、model、usage、ms、at 来源于驱动，platformMs 来源于尝试。route 为去空白后投影，outputHash 保留原字符串摘要。实际费用未知用 null。幂等 PUT 不会增加样本。查看[逐次证据](evidence/11-model.jsonl)。

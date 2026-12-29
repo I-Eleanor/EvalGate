@@ -77,7 +77,7 @@ sequenceDiagram
 
 独立测试还覆盖重放含空凭证字段、只读核验中断、无新增记录、不可查询、未知实体等。没有运行原应用测试做对照，不能计算新增缺陷检出率。
 
-### 真实模型配对实验｜会话 06
+### 真实模型配对实验｜会话 06 原设想，11 按单模型授权改为仅变化提示词
 
 - 与离线夹具、模拟故障实验分开。获得预算和隔离环境后，固定留出样本、知识库、工具响应、评分规则和解码参数，首轮只变化模型版本。基线与候选按同一场景和重复号配对，交替执行顺序。预先固定重复数，预算允许时每组至少 3 次。不得用业务失败重试筛掉差结果。
 - 记录模型供应方、实际模型标识、提示词与语料指纹、参数、采样种子（若支持）、时间、脱敏证据及用量。区分真实模型加模拟工具与真实应用端到端调用。禁止向模型提交真实个人信息。
@@ -155,3 +155,9 @@ sequenceDiagram
 - server 下 mvnw.cmd -B -ntp verify 13 项，engine 下 pytest -q 71 项，pytest -q ../deploy/targets/test_online.py 6 项。Web npm.cmd test 11 项、npm.cmd run build 通过。python deploy/verify_06.py 复算历史归档。原提交分别用 git archive 临时副本运行 python -B -m pytest -q --disable-warnings --tb=no，工单 tests/test_handoff_diagnosis_link.py 10 通过 2 警告，行程 backend 下 tests/test_trip_graph.py 94 通过 18 警告。仅运行这两个文件。
 - 独立 09 栈使用 29061–29063。smoke.py、npm.cmd --prefix web run demo 任务 1–3、verify_http.py 任务 4–11、queue_smoke.py --interrupt-broker --crash 任务 12–16 通过。停启后恢复、超时两次计一项，暂存和已提交中断各两次 REPORTED，执行中断一次 EXPIRED 两次 REPORTED，死信与暂存清空核对通过。本地该栈在新增上游错误码处理前构建，最终提交全链路回归以 CI 为准。
 - 双应用栈使用 29161–29163，加载新 Worker。verify_apps.py 与 check_apps.py 通过。Chrome、实际收件、独立观测、重传、MySQL、清理详见[26 条记录](evidence/10-apps.jsonl)。CI 只复算双应用记录并测适配边界。未访问生产或真实模型，未做门禁与正式压测。
+
+## 11｜2026-12-29 真实模型效果对照
+
+- 基线 a0866a9，Actions 52323803614 成功。先查 DashScope 列表 401，未推理。用户指定 DeepSeek Flash 并批准两提示配置合计 0.20 元。DeepSeek 列表 200。按 [8cda1c4 封存方案](MODEL-11.md)执行，实验栈 29461–29463。编号 0 控制组发现并发乱序，串行复验两种次序后才运行付费组。python deploy/run_model.py 传入新输出路径、授权摘要和本机凭证文件路径，任务 6–17，24 个不同调用号、24 次回传重放 200。MySQL 联查 task、execution、attempt、attempt_result 和已发送 outbox，最终 24 条逐一匹配。模型栈日志、MySQL 导出、暂存库与归档未检出该模型密钥。
+- python deploy/check_model.py 复算两侧 12/12，12 对未变化。逐次时间、缓存和价格详见[报告](MODEL-11.md)。engine 下 pytest -q 71 项、pytest -q ../deploy/test_model.py 13 项、pytest -q ../deploy/targets/test_online.py 6 项通过。python deploy/verify_06.py 通过。
+- 29361–29363 先后用于两个隔离栈，均从空卷启动。verify_apps.py 首次受日期校验影响中止，隔离时钟修正后完整重跑，check_apps.py 复核 13 批 26 次，12 通过、3 业务失败、11 执行异常。未重跑原仓库单测。独立 HTTP 栈 smoke.py、npm --prefix web run demo、verify_http.py、queue_smoke.py --interrupt-broker --crash 通过，任务 1–16。最后执行中断恢复为一次 EXPIRED、两次 REPORTED。无压测或部署。

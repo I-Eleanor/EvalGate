@@ -42,7 +42,7 @@ def report(rows, source):
         key = row["case"], row["repeat"], row["side"]
         if key in index and row == index[key]:
             continue
-        if (key != PLAN[len(index)] or row["seal"] != SEAL or row["source"] != source
+        if (len(index) >= len(PLAN) or key != PLAN[len(index)] or row["seal"] != SEAL or row["source"] != source
                 or row["receipt"] in receipts or row["config"] != CONFIG[key[2]]):
             raise ValueError("wrong order, duplicate or drift")
         receipts.add(row["receipt"])
@@ -88,4 +88,3 @@ def report(rows, source):
 
 if __name__ == "__main__":
     print(json.dumps(dict(seal=SEAL, data=digest(CASES), config=CONFIG, reserveMicroCny=reserve())))
-
