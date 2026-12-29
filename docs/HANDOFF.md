@@ -1,6 +1,6 @@
 # 11 已完成｜12 待新对话开始
 
-2026-12-29 · I-Eleanor/EvalGate · main · 输入 a0866a9，运行前封存 8cda1c4。交付提交用 git log -1 -- docs/HANDOFF.md 定位，并核实对应 CI。
+2026-12-29 · I-Eleanor/EvalGate · main · 输入 a0866a9，运行前封存 8cda1c4，归档 f270867，随后修复 CI 发现的 HTTP 示例并发日志粘连。交付提交用 git log -1 -- docs/HANDOFF.md 定位，并核实对应 CI。
 
 [实验报告](MODEL-11.md) · [原始证据](evidence/11-model.jsonl) · [验证](VALIDATION.md) · [风险](KNOWN_ISSUES.md) · [学习档案](learning/11-model.md)
 

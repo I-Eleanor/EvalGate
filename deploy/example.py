@@ -4,6 +4,10 @@ import hmac
 import json
 import os
 import time
+from threading import Lock
+
+
+receipt_lock = Lock()
 
 
 class Conversion(BaseHTTPRequestHandler):
@@ -20,8 +24,11 @@ class Conversion(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(size))
         version = data["deployment"]
         scope = self.headers["Idempotency-Key"]
-        print(json.dumps(dict(traceId=self.headers["X-Trace-Id"], attemptId=self.headers["X-Attempt-Id"],
-                              receipt=scope, deployment=version, bytes=size)))
+        record = dict(traceId=self.headers["X-Trace-Id"], attemptId=self.headers["X-Attempt-Id"],
+                      receipt=scope, deployment=version, bytes=size)
+        # print writes the line terminator separately. Keep each concurrent receipt intact.
+        with receipt_lock:
+            print(json.dumps(record), flush=True)
         if version == "lost":
             return
         if version == "slow":
