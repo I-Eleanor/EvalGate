@@ -141,7 +141,7 @@ async def main():
         async with await aio_pika.connect(host=os.environ["MQ_HOST"], login="evalgate",
                                           password=os.environ["MQ_PASSWORD"]) as connection:
             channel = await connection.channel()
-            await channel.set_qos(prefetch_count=2)
+            await channel.set_qos(prefetch_count=1 if os.getenv("EG_SERIAL") == "1" else 2)
             await channel.declare_queue("evalgate.execution.dlq.v1", durable=True)
             queue = await channel.declare_queue("evalgate.execution.v1", durable=True, arguments={
                 "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "evalgate.execution.dlq.v1"})

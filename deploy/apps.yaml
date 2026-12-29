@@ -11,9 +11,10 @@ services:
   server:
     environment:
       EVALGATE_TARGETS: /apps.json
-    volumes: ["./apps.json:/apps.json:ro"]
+    volumes: ["${EG_LAB_MANIFEST:-./apps.json}:/apps.json:ro"]
   worker:
     environment:
+      EG_SERIAL: "${EG_SERIAL:-0}"
       EVALGATE_TARGETS: /apps.json
       EG_TARGET_APPS: ${EG_TARGET_APPS:?set EG_TARGET_APPS}
-    volumes: ["./apps.json:/apps.json:ro"]
+    volumes: ["${EG_LAB_MANIFEST:-./apps.json}:/apps.json:ro"]

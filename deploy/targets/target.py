@@ -116,6 +116,9 @@ class FixedDate(date):
 
 def itinerary(version):
     tests = runpy.run_path("tests/test_trip_graph.py")
+    # The request factory and its date validator must share the same lab clock.
+    from app.models import schemas
+    schemas.date = FixedDate
     tests["make_request"].__globals__["date"] = FixedDate
 
     def handle(op, data):

@@ -1,0 +1,14 @@
+{
+  "base": {
+    "host": "eg-apps",
+    "credentialRef": "EG_TARGET_APPS",
+    "deployment": "base-8fbcd17534383a7072a6701f2750cfe9cd4e05d92a4ecbf1",
+    "timeoutMs": 10000
+  },
+  "hint": {
+    "host": "eg-apps",
+    "credentialRef": "EG_TARGET_APPS",
+    "deployment": "hint-44b5846302e6d6513a7f8f81e8ce593acf0ecf9458e917d2",
+    "timeoutMs": 10000
+  }
+}
