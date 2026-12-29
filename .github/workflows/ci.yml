@@ -34,6 +34,8 @@ jobs:
           uv run --frozen pytest -q
           uv run --frozen pytest -q ../deploy/targets/test_online.py
           uv run --frozen python ../deploy/check_apps.py
+          uv run --frozen python ../deploy/check14.py
+          uv run --frozen pytest -q ../deploy/test_delivery.py
           uv run --frozen pytest -q ../deploy/test_model.py ../deploy/test_observe.py
           uv run --frozen python ../deploy/check_model.py
       - name: Check archived system experiments

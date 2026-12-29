@@ -1,0 +1,18 @@
+48014873aa2c88044465385d68cc33319aac7e82
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 27.08 s -- in io.evalgate.evaluation.ApiTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in io.evalgate.evaluation.QualityGateTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.238 s -- in io.evalgate.HealthTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+........................................................................ [ 96%]
+...                                                                      [100%]
+75 passed in 5.66s
+.............................                                            [100%]
+29 passed in 0.27s
+Test Files  1 passed (1)
+Tests  12 passed (12)
+> tsc --noEmit && vite build
+✓ 3150 modules transformed.
+✓ built in 987ms
+....                                                                     [100%]
+4 passed in 0.09s

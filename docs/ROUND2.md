@@ -1,6 +1,6 @@
 # EvalGate v0.2｜第二轮产品目标与验收
 
-2026-12-28 规划。以下全是待验证的目标。首轮 [5f6c952](https://github.com/I-Eleanor/EvalGate/tree/5f6c952) 的能力与缺口见[验收记录](ACCEPTANCE.md)。D01–D16 保留，第二轮优先补齐已承诺的能力。按[路线图](ROADMAP.md)逐阶段交付。
+2026-12-28 规划。以下为当时冻结的目标。[14 验收报告](DELIVERY-14.md)给出实测范围、限制和证据。首轮 [5f6c952](https://github.com/I-Eleanor/EvalGate/tree/5f6c952) 的能力与缺口见[验收记录](ACCEPTANCE.md)。D01–D16 保留，第二轮优先补齐已承诺的能力。按[路线图](ROADMAP.md)逐阶段交付。
 
 ## 项目关系
 
@@ -48,4 +48,4 @@ Java 按可比的场景与重复编号配对，保存规则版本、结论和证
 
 09 交付记录见[HTTP 手册](HTTP-09.md)和[验证](VALIDATION.md)，10 见[双应用交付](APPS-10.md)。11 见[模型实验](MODEL-11.md)，12 见[门禁矩阵](GATE-12.md)。
 
-13 的交付证据见[受控 HTTP 复验](OBSERVE-13.md)。14 仍待新对话独立验收。
+13 的交付证据见[受控 HTTP 复验](OBSERVE-13.md)。[14 独立验收](DELIVERY-14.md)已完成，第二轮结束。

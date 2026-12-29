@@ -4,19 +4,21 @@
 
 通过受控 HTTP 或固定样本比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**[08 技术审计与验收基线](docs/AUDIT-08.md) · [第二轮目标](docs/ROUND2.md) · [08–14 路线图](docs/ROADMAP.md) · [当前交接](docs/HANDOFF.md)**。[09 HTTP 接入与实测](docs/HTTP-09.md) · [可复制演示](#受控-http-演示)。**[10 双应用工作台实测与复跑](docs/APPS-10.md)** · [逐次证据](docs/evidence/10-apps.jsonl)。**[11 Flash 真实配对实验](docs/MODEL-11.md)** · [24 次脱敏调用](docs/evidence/11-model.jsonl)。
+**[v0.2 端到端验收与三分钟演示](docs/DELIVERY-14.md) · [从空库复现、升级和清理](docs/REPRODUCE-14.md) · [运行证据](docs/evidence/14) · [交付边界](docs/HANDOFF.md)**
 
-**[13 受控 HTTP 故障与扩容复验](docs/OBSERVE-13.md)** · [七批对账](docs/evidence/13-fault.jsonl) · [各轮原始数据](docs/evidence/13-perf.jsonl)。根目录执行 `python deploy/check13.py` 离线复算。服务运行时用 `python deploy/observe.py` 检查消费者、积压、死信和暂存，追加任务号查看各代执行。故障与性能驱动仅供全新独占实验项目。
+![四项已完成，关键换算退化和另一次超时并存，门禁建议阻断](docs/evidence/14/mixed.png)
 
-**[12 自动质量门禁与报告](docs/GATE-12.md)** · [Chrome 混合批次](docs/evidence/12-gate.png) · [十批持久化报告](docs/evidence/12-gate.jsonl)。Java 根据最终断言给出 PASS、REVIEW 或 BLOCK，支持从原因直达执行证据，仅提供建议。
+同一批里，候选把 100 cm 换算成 10 m，另一个场景超时。Java 根据最终断言建议 BLOCK，保留两条原因和证据。门禁只提供决策依据。默认启动不需要模型账号或两个原应用。
 
-**首轮开发已结束。[PRD 逐项验收与演示](docs/ACCEPTANCE.md) · [贡献、简历与模拟面试](docs/learning/07-interview.md)。** 可复现版本差异与业务证据。首轮当时依赖人工判读。平台费用未知。
+| 想验证什么 | 从这里开始 |
+|---|---|
+| 本机看报告、追查失败 | [固定样本](#浏览器固定样本演示)用 Chrome 跑 PASS、BLOCK、REVIEW。[门禁矩阵](docs/GATE-12.md)解释混合优先级 |
+| 接入第三个服务 | [受控 HTTP 演示](#受控-http-演示)和[契约](docs/HTTP-09.md)。独立换算服务在容器内运行 |
+| 看应用和模型证据 | [双应用工作台](docs/APPS-10.md)使用真实代码和模拟依赖。[历史 Flash 配对](docs/MODEL-11.md)两侧各 12/12，未观察到改善。仅离线复核 |
+| 排查故障与性能 | [只读诊断和受控 HTTP 实验](docs/OBSERVE-13.md)。运行中用 `python deploy/observe.py` 查看队列和暂存。单机实验不代表生产容量 |
+| 查历史依据 | [首轮验收](docs/ACCEPTANCE.md) · [审计](docs/AUDIT-08.md) · [第二轮目标](docs/ROUND2.md) · [阶段路线](docs/ROADMAP.md) · [贡献与口述](docs/learning/14-delivery.md) |
 
-[查看固定样本报告](docs/evidence/07-report.png) · [定位跨天重复](docs/evidence/07-alias.png) · [区分两次超时与一项异常](docs/evidence/07-timeout.png)
-
-**双应用隔离对照、故障复现和模拟性能实验。** [运行方法与实测数据](docs/SYSTEM_TESTS.md) · [学习档案](docs/learning/06-system.md)。在仓库根目录执行 `python deploy/verify_06.py` 可离线复核。实际应用走独立 Python 测试入口，06 当时未验证真实模型。
-
-**浏览器固定样本。** 在工作台创建任务、跟踪进度、对比版本并查看脱敏断言。[演示步骤](#浏览器固定样本演示) · [验收记录](docs/VALIDATION.md) · [学习档案](docs/learning/05-web.md)。
+按下文构建后，在根目录使用引擎虚拟环境执行 `python deploy/check14.py` 核对本次导出，其他归档命令见[离线复核](docs/REPRODUCE-14.md#离线复核)。历史模型授权已结束。
 
 Java 写 MySQL 发件箱，经 RabbitMQ 下发单场景，独立 Python Worker 认领、评测、暂存并回传。Java 负责重试和终态汇总。默认 Compose 启用调度，单独运行 JAR 默认只规划任务。新任务随终态保存门禁建议，历史 v1 报告不回填。实际费用未知。首次接手请先读 [AGENTS.md](AGENTS.md)、[交接单](docs/HANDOFF.md)、[进度](docs/PROGRESS.md) 和 [路线图](docs/ROADMAP.md)，用 `git status -sb` 与 `git log -1` 核对版本。收到旧 ZIP 时不要覆盖现有工作区。
 
@@ -73,7 +75,7 @@ Java 需另备隔离 MySQL 8.4 数据库，设置 DB_URL、DB_USER、DB_PASSWORD
 
 ## 启动方式二 · Docker Compose
 
-仅启动 Java 与 MySQL 可用 `docker compose -f deploy/compose.yaml up -d server`，自动启动专用 MySQL 并等待就绪。此时无队列和消费者，新任务会等待补发，超过批次期限会记缺失。用 `Invoke-RestMethod http://127.0.0.1:8080/api/v1/projects` 查询项目，接口示例见 [API](docs/API.md)。`down` 默认保留数据库卷。
+建议先在当前终端设置独占项目名 `$env:COMPOSE_PROJECT_NAME = 'eg' + [guid]::NewGuid().ToString('N')`，保持至清理结束。仅启动 Java 与 MySQL 可用 `docker compose -f deploy/compose.yaml up -d server`，自动启动专用 MySQL 并等待就绪。此时无队列和消费者，新任务会等待补发，超过批次期限会记缺失。用 `Invoke-RestMethod http://127.0.0.1:8080/api/v1/projects` 查询项目，接口示例见 [API](docs/API.md)。`down` 默认保留数据库卷。
 
 完整启动先完成上述构建，确保 Docker Linux 引擎可访问，且同端口没有本地服务。Compose 只读挂载 server/target/evalgate.jar 与 web/dist，Python 镜像按 uv.lock 构建。宿主端口可通过 JAVA_PORT、ENGINE_PORT、WEB_PORT 覆盖，检查脚本读取相同变量。
 
@@ -100,9 +102,9 @@ python deploy/verify_http.py
 
 脚本自动启动独立 Chrome 上下文，写入 8 批任务并核对目标、队列、MySQL 和幂等回调。只在独占测试栈运行。手动操作时打开[工作台](http://127.0.0.1:5173/)，展开「接入 HTTP 目标」，新建项目，分别选择 stable 和 wrong 并填写不同显示名登记。用例标识 length，输入 `{"cm":100}`，预期 `{"m":1,"exact":true}`。创建用例集，再创建任务。查看证据可见候选 m 实际为 10。其他目标和失败语义见[接入手册](docs/HTTP-09.md)。
 
-在上面的独占栈运行 `python deploy/verify_gate.py` 验证门禁。该脚本另建 10 批任务，暂停消费并缩短一批测试任务的截止时间，验证迟到拒绝、重传与 Java 重启，核对数据库、API 和 Chrome。执行期间请勿提交其他任务。[判定表与复现](docs/GATE-12.md)。
+先按下方清理说明关闭本次 HTTP 栈，再为门禁新建不同项目名的独占 HTTP 栈，启动至 smoke.py 即可。运行 `python deploy/verify_gate.py` 验证门禁。该脚本另建 10 批任务，暂停消费并缩短一批测试任务的截止时间，验证迟到拒绝、重传与 Java 重启，核对数据库、API 和 Chrome。执行期间请勿提交其他任务。[判定表与复现](docs/GATE-12.md)。
 
-完成后用 `docker compose -f deploy/compose.yaml -f deploy/http.yaml down` 停止。仅当确认项目名与本次临时资源一致且无需保留记录，才追加 `-v --rmi local`。普通 Compose 不加载 HTTP 目标。
+每组完成后、切换项目名之前用 `docker compose -f deploy/compose.yaml -f deploy/http.yaml down` 停止。仅当确认项目名与本次临时资源一致且无需保留记录，才追加 `-v --rmi local`。普通 Compose 不加载 HTTP 目标。
 
 ## 浏览器固定样本演示
 

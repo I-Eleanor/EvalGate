@@ -70,3 +70,7 @@
 [诊断查询](../deploy/observe.py)只读。积压年龄从 eval_task.created_at 计算，可能含发布前等待、重试与扫描时间。available_at 用于调度和锁过期，不能当作入队时刻。暂存 pending 只展示 state、attempt、trace。先核查原卷和 worker_id，再决定如何处理。不要直接更新状态或复制载荷。
 
 实验目标的 SQLite effects 以 receipt 为主键，值为 attempt 和 trace，写入提交后才输出收件行。独立连接按只读方式复核。仅位于隔离目标的 tmpfs，随容器销毁。未知副作用需另有可信业务记录。故障实验只在旧结果组将一条测试租约推进到当前数据库时间，未写入判定、报告或有效结果。
+
+## 14｜已收尾历史记录的迁移验证
+
+[实跑步骤](REPRODUCE-14.md#v2-升级与独立恢复) · [结果](evidence/14/upgrade.json)。3203a77 在 V2 写入 2 批、4 个执行、5 次尝试。停写备份后原卷升 V3，另建 2 批再重启。独立空库恢复 V2 并用旧 JAR 读取成功。无新增迁移。

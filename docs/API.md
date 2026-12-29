@@ -152,3 +152,7 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 | Java callback、finalized | executionId、attemptId、workerId、201 或 200。拒绝见 attemptId 和错误码。finalized 记录 taskId 与汇总事务用时 |
 
 运行 python deploy/observe.py 可读 queues、active 和 journal，组件不可读取时对应值为 null。追加十进制任务号逐行返回每代投递及尝试，SQL 空值显示为字符串 NULL。见[追踪示例](OBSERVE-13.md)。
+
+## 14｜兼容检查
+
+[13 条旧 GET 的比较范围](evidence/14/upgrade.json)包括任务、报告、执行、尝试和目录。旧任务迁移后新增 gateScope 和 gate 均为 null。当前 Chrome 能区分旧报告与 gate-v2。[分页检查](../web/pages-demo.mjs)读取 100+20 对并下钻末页证据。未改变接口。

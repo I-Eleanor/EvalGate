@@ -1,0 +1,221 @@
+{
+  "paths": [
+    "tasks/1",
+    "tasks/2",
+    "tasks/1/report",
+    "tasks/2/report",
+    "tasks/1/executions",
+    "tasks/2/executions",
+    "executions/1/attempts",
+    "executions/2/attempts",
+    "executions/3/attempts",
+    "executions/4/attempts",
+    "projects",
+    "projects/1/suites",
+    "projects/1/versions"
+  ],
+  "checks": [
+    {
+      "step": "upgrade/before",
+      "flyway": [
+        [
+          "1",
+          "1"
+        ],
+        [
+          "2",
+          "1"
+        ]
+      ],
+      "normalizedSha256": "16d29e0adbb21cc02433cb10057918be3eeab45e58cdf16f1001aa6aaa7db99d"
+    },
+    {
+      "step": "upgrade/after",
+      "flyway": [
+        [
+          "1",
+          "1"
+        ],
+        [
+          "2",
+          "1"
+        ],
+        [
+          "3",
+          "1"
+        ]
+      ],
+      "normalizedSha256": "16d29e0adbb21cc02433cb10057918be3eeab45e58cdf16f1001aa6aaa7db99d"
+    },
+    {
+      "step": "upgrade/restart",
+      "flyway": [
+        [
+          "1",
+          "1"
+        ],
+        [
+          "2",
+          "1"
+        ],
+        [
+          "3",
+          "1"
+        ]
+      ],
+      "normalizedSha256": "16d29e0adbb21cc02433cb10057918be3eeab45e58cdf16f1001aa6aaa7db99d"
+    },
+    {
+      "step": "restore/restored",
+      "flyway": [
+        [
+          "1",
+          "1"
+        ],
+        [
+          "2",
+          "1"
+        ]
+      ],
+      "normalizedSha256": "16d29e0adbb21cc02433cb10057918be3eeab45e58cdf16f1001aa6aaa7db99d"
+    }
+  ],
+  "legacy": [
+    {
+      "task": {
+        "traceId": "7c5d44584bab4d9b969f746db8b59bb5",
+        "reasons": null,
+        "pending": 0,
+        "completed": 2,
+        "baselineId": "1",
+        "repetitions": 1,
+        "running": 0,
+        "createdAt": "2026-12-29T10:02:53.517000Z",
+        "total": 2,
+        "suiteVersionId": "1",
+        "gatePolicy": "v1",
+        "verdict": null,
+        "executionErrors": 0,
+        "missing": 0,
+        "passed": 1,
+        "candidateId": "2",
+        "deadlineAt": "2026-12-29T10:32:53.517000Z",
+        "businessFailed": 1,
+        "projectId": "1",
+        "taskId": "1",
+        "status": "FINISHED"
+      },
+      "pairs": {
+        "items": [
+          {
+            "severity": "CRITICAL",
+            "candidateExecutionId": "2",
+            "replayPolicy": "SAFE",
+            "candidateState": "BUSINESS_FAIL",
+            "repeatNo": 1,
+            "baselineState": "PASS",
+            "fixtureRef": "map-v1",
+            "baselineExecutionId": "1",
+            "caseKey": "two-days"
+          }
+        ],
+        "nextCursor": null
+      }
+    },
+    {
+      "task": {
+        "traceId": "032253ae4f294ae897382f0758fc6e3c",
+        "reasons": null,
+        "pending": 0,
+        "completed": 2,
+        "baselineId": "1",
+        "repetitions": 1,
+        "running": 0,
+        "createdAt": "2026-12-29T10:02:53.700000Z",
+        "total": 2,
+        "suiteVersionId": "1",
+        "gatePolicy": "v1",
+        "verdict": null,
+        "executionErrors": 1,
+        "missing": 0,
+        "passed": 1,
+        "candidateId": "3",
+        "deadlineAt": "2026-12-29T10:32:53.700000Z",
+        "businessFailed": 0,
+        "projectId": "1",
+        "taskId": "2",
+        "status": "FINISHED"
+      },
+      "pairs": {
+        "items": [
+          {
+            "severity": "CRITICAL",
+            "candidateExecutionId": "4",
+            "replayPolicy": "SAFE",
+            "candidateState": "EXECUTION_ERROR",
+            "repeatNo": 1,
+            "baselineState": "PASS",
+            "fixtureRef": "map-v1",
+            "baselineExecutionId": "3",
+            "caseKey": "two-days"
+          }
+        ],
+        "nextCursor": null
+      }
+    }
+  ],
+  "new": [
+    {
+      "traceId": "2515b83798924d31ae9578fb7584977f",
+      "reasons": [
+        "NEW_CRITICAL_FAILURE"
+      ],
+      "pending": 0,
+      "completed": 2,
+      "baselineId": "4",
+      "repetitions": 1,
+      "gateScope": "FIXTURE_LABEL",
+      "running": 0,
+      "createdAt": "2026-12-29T10:03:39.642000Z",
+      "total": 2,
+      "suiteVersionId": "2",
+      "gatePolicy": "gate-v2",
+      "verdict": "BLOCK",
+      "executionErrors": 0,
+      "missing": 0,
+      "passed": 1,
+      "candidateId": "5",
+      "deadlineAt": "2026-12-29T10:33:39.642000Z",
+      "businessFailed": 1,
+      "projectId": "2",
+      "taskId": "3",
+      "status": "FINISHED"
+    },
+    {
+      "traceId": "80b1056acc5240b089d05dae176cbe71",
+      "reasons": [
+        "TIMEOUT"
+      ],
+      "pending": 0,
+      "completed": 2,
+      "baselineId": "4",
+      "repetitions": 1,
+      "gateScope": "FIXTURE_LABEL",
+      "running": 0,
+      "createdAt": "2026-12-29T10:03:39.701000Z",
+      "total": 2,
+      "suiteVersionId": "2",
+      "gatePolicy": "gate-v2",
+      "verdict": "REVIEW",
+      "executionErrors": 1,
+      "missing": 0,
+      "passed": 1,
+      "candidateId": "6",
+      "deadlineAt": "2026-12-29T10:33:39.701000Z",
+      "businessFailed": 0,
+      "projectId": "2",
+      "taskId": "4",
+      "status": "FINISHED"
+    }
+  ]
+}

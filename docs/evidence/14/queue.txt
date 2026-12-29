@@ -1,0 +1,17 @@
+broker resume to observed terminal ms 4 21000
+{"traceId": "e726fa15b41049b09eab57161811d15f", "reasons": ["NEW_CRITICAL_FAILURE"], "pending": 0, "completed": 2, "baselineId": "5", "repetitions": 1, "gateScope": "FIXTURE_LABEL", "running": 0, "createdAt": "2026-12-29T10:01:45.563000Z", "total": 2, "suiteVersionId": "2", "gatePolicy": "gate-v2", "verdict": "BLOCK", "executionErrors": 0, "missing": 0, "passed": 1, "candidateId": "6", "deadlineAt": "2026-12-29T10:31:45.563000Z", "businessFailed": 1, "projectId": "2", "taskId": "4", "status": "FINISHED"}
+7 PASS ['8']
+8 BUSINESS_FAIL ['9']
+broker resume to observed terminal ms 5 21047
+{"traceId": "99f704b13f584e67b521d4a34f4de74f", "reasons": ["TIMEOUT"], "pending": 0, "completed": 2, "baselineId": "5", "repetitions": 1, "gateScope": "FIXTURE_LABEL", "running": 0, "createdAt": "2026-12-29T10:01:45.617000Z", "total": 2, "suiteVersionId": "2", "gatePolicy": "gate-v2", "verdict": "REVIEW", "executionErrors": 1, "missing": 0, "passed": 1, "candidateId": "7", "deadlineAt": "2026-12-29T10:31:45.617000Z", "businessFailed": 0, "projectId": "2", "taskId": "5", "status": "FINISHED"}
+9 PASS ['10']
+10 EXECUTION_ERROR ['11', '12']
+interrupt saved 18
+worker resume to observed terminal ms 6 7891
+saved 6 ['REPORTED', 'REPORTED']
+interrupt committed 21
+worker resume to observed terminal ms 7 18313
+committed 7 ['REPORTED', 'REPORTED']
+interrupt executing 24
+worker resume to observed terminal ms 8 66938
+executing 8 ['EXPIRED', 'REPORTED', 'REPORTED']
