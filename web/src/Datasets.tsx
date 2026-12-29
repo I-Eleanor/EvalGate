@@ -126,11 +126,12 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
             { title: '输入', render: (_, c) => show(c.input) }, { title: '预期', render: (_, c) => show(c.expected) }]}/>
         <div className="row">
           <span>发布后只读。同版同内容可重复提交，修改请使用新修订号。</span>
-          <Button type="primary" htmlType="submit" loading={publish.isPending}>发布数据集</Button>
+          <Button type="primary" htmlType="submit" disabled={publish.isPending}
+            aria-busy={publish.isPending}>发布数据集</Button>
         </div>
       </>}
       <Failure error={publish.error}/>
-      <div role="status">{publish.data}</div>
+      <div role="status">{publish.isPending ? '正在发布，请稍候…' : publish.data}</div>
     </form>
   </>
 }

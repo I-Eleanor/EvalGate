@@ -1,0 +1,29 @@
+Tests  15 passed (15)
+✓ built in 1.06s
+{"project": "1", "template": 2, "invalid": [{"line": 2, "message": "JSON 语法错误、字段重复或一行多个值"}, {"line": 3, "message": "caseKey 与第 1 行重复"}, {"line": 4, "message": "空行，请删除或填写用例"}, {"line": 5, "message": "input 含敏感字段"}], "statuses": [201, 200, 409, 201], "diff": "新增 2　·　移除 1　·　修改 2　·　移位 0"}
+{"history": "unchanged", "project": "1", "executions": 602}
+{"project": 1, "mysqlFinalResults": 602, "matchedReceipts": 602, "counts": [{"task": "1", "role": "BASELINE", "count": 100}, {"task": "1", "role": "CANDIDATE", "count": 100}, {"task": "2", "role": "BASELINE", "count": 101}, {"task": "2", "role": "CANDIDATE", "count": 101}, {"task": "3", "role": "BASELINE", "count": 100}, {"task": "3", "role": "CANDIDATE", "count": 100}]}
+{"project": "4", "template": 2, "invalid": [{"line": 2, "message": "JSON 语法错误、字段重复或一行多个值"}, {"line": 3, "message": "caseKey 与第 1 行重复"}, {"line": 4, "message": "空行，请删除或填写用例"}, {"line": 5, "message": "input 含敏感字段"}], "statuses": [201, 200, 409, 201], "diff": "新增 2　·　移除 1　·　修改 2　·　移位 0"}
+{"history": "unchanged", "project": "4", "executions": 602}
+{"project": 4, "mysqlFinalResults": 602, "matchedReceipts": 602, "counts": [{"task": "4", "role": "BASELINE", "count": 100}, {"task": "4", "role": "CANDIDATE", "count": 100}, {"task": "5", "role": "BASELINE", "count": 101}, {"task": "5", "role": "CANDIDATE", "count": 101}, {"task": "6", "role": "BASELINE", "count": 100}, {"task": "6", "role": "CANDIDATE", "count": 100}]}
+Chrome conflict 409 -> 201, revision 2
+Chrome conflict 409 -> 201, revision 3
+Chrome conflict 409 -> 201, revision 4
+Chrome conflict 409 -> 201, revision 5
+Chrome conflict 409 -> 201, revision 6
+Chrome conflict 409 -> 201, revision 7
+Chrome conflict 409 -> 201, revision 8
+Chrome conflict 409 -> 201, revision 9
+Chrome conflict 409 -> 201, revision 10
+Chrome conflict 409 -> 201, revision 11
+Chrome conflict 409 -> 201, revision 12
+Chrome conflict 409 -> 201, revision 13
+Chrome conflict 409 -> 201, revision 14
+Chrome conflict 409 -> 201, revision 15
+Chrome conflict 409 -> 201, revision 16
+Chrome conflict 409 -> 201, revision 17
+Chrome conflict 409 -> 201, revision 18
+Chrome conflict 409 -> 201, revision 19
+Chrome conflict 409 -> 201, revision 20
+Chrome conflict 409 -> 201, revision 21
+Completed

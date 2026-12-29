@@ -51,9 +51,14 @@ async function upload(text) {
 }
 async function publish(revision, status) {
   await label('发布修订号').fill(String(revision))
-  const saved = post('/suites/import?')
-  await click('发布数据集')
-  const r = await saved
+  // Wait for the form to acknowledge the edit before clicking after a conflict.
+  await panel.getByRole('alert').waitFor({ state: 'hidden' })
+  const submit = panel.getByRole('button', { name: '发布数据集', exact: true })
+  await submit.scrollIntoViewIfNeeded()
+  assert.equal(await label('发布修订号').inputValue(), String(revision))
+  assert.ok(await label('发布修订号').evaluate(el => el.form.checkValidity()))
+  const [r] = await Promise.all([post('/suites/import?'), submit.click()])
+  assert.equal(new URL(r.url()).searchParams.get('revision'), String(revision))
   assert.equal(r.status(), status)
   if (status === 409) {
     await panel.getByText(/VERSION_CONFLICT/).waitFor()
@@ -170,6 +175,7 @@ try {
   await panel.locator('summary').click()
   await label('数据集标识').fill('units')
   await upload(encode(next))
+  await panel.getByText(/预览 101 条.*关键 21.*普通 80/).waitFor()
   await publish(1, 409)
   const second = await publish(2, 201)
   assert.notEqual(first.datasetHash, second.datasetHash)

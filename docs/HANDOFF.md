@@ -2,7 +2,7 @@
 
 I-Eleanor/EvalGate · main · 输入 bf16249 · [实现 81505e5](https://github.com/I-Eleanor/EvalGate/commit/81505e5e7ce0bcd72df28c8cacda606aa99c673b) · [Actions 52537947140 通过](https://github.com/I-Eleanor/EvalGate/actions/runs/52537947140)
 
-16 实现与逐项验收通过。交接提交用 `git log -1 -- docs/HANDOFF.md` 定位，须核对远程 main 和相同 SHA 的 push CI 成功。若未通过，留在 16。17 仅待新对话手动开始。
+16 初版通过后，交接版 654c9b8 的 CI 出现冲突后发布超时，已修正表单和浏览器同步检查，见[复盘](DATASETS-16.md)。最终交接提交用 `git log -1 -- docs/HANDOFF.md` 定位，须核对远程 main 和相同 SHA 的 push CI 成功。若未通过，留在 16。17 仅待新对话手动开始。
 
 - [实测与复验](DATASETS-16.md) · [证据](evidence/16) · [学习](learning/16-datasets.md) · [进度](PROGRESS.md) · [风险](KNOWN_ISSUES.md)。三端 145 项通过。Chrome 空项目 100 条初版、101 条新版和旧版复跑。602 项最终结果、收件、重启报告匹配。固定样本、单条 HTTP、门禁、队列故障均通过。临时环境已清理。
 - 仍限受控隔离网络和脱敏数据。沿用 V3、http-v1 与 equals-v1。额外敏感名称检测只在批量入口。数据不可原地修改，换序改变摘要。没有付费调用、改动被测应用或开发通用评测器。旧模型、双应用及性能记录仅离线复算。
