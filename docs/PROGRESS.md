@@ -161,3 +161,5 @@ Java 按最终断言配对，终态与 gate-v2 门禁同事务保存。V2 → V3
 2026-12-29 · 输入 bf16249，已核对远程 main 与 15 CI。[逐项验收](DATASETS-16.md) · [学习档案](learning/16-datasets.md) · [交接](HANDOFF.md)。
 
 本机 Java 22、引擎 75、部署 33、Web 15 项通过，构建与契约检查通过。JSONL 工作台从空项目导入 100 条，支持版本比较和重传，含 500/501、体积边界、坏行、并发冲突及中途回滚。任务 7/8/9 共 602 项与独立收件匹配，重启后报告一致。固定样本、单条 HTTP、质量门禁、队列故障复验通过，两套临时环境已清理。双应用、历史模型和性能仅离线复算，未执行下一阶段。
+
+[实现提交 81505e5](https://github.com/I-Eleanor/EvalGate/commit/81505e5e7ce0bcd72df28c8cacda606aa99c673b) 与远程 main 核对一致，[Actions 52537947140](https://github.com/I-Eleanor/EvalGate/actions/runs/52537947140) 完整通过，含新增数据集工作台和 602 条收件验证。16 实现已验收。仅交接文档另提交，确认对应 CI 后停在 16，17 待新对话。
