@@ -101,7 +101,7 @@ class Worker:
                                    targetRef=ref, fingerprint=data["fingerprint"], traceId=trace,
                                    taskId=data["taskId"], isolationId=data["isolationId"], attemptId=attempt)
             # Failed signed observations are unverified. Keep the error code, never persist partial facts.
-            if case.rules_version in ("metrics-v2", "trajectory-v1") and result.errorCode:
+            if case.rules_version in ("metrics-v2", "trajectory-v1", "rag-v1") and result.errorCode:
                 result.evidence.clear()
                 result.assertions.clear()
             payload = json.dumps(asdict(result), separators=(",", ":"), allow_nan=False).encode()

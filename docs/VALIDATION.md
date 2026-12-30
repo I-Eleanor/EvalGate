@@ -221,3 +221,7 @@ Windows、Docker Desktop Linux Server 29.10.2，按 README 使用本机 JDK 21�
 ## 18｜Agent 轨迹评测
 
 按[验收记录](TRAJECTORY-18.md)复跑。新增 python deploy/verify_trajectory.py，逐执行联查 Chrome、报告、MySQL、签名和工具账本。缺证时仅在任务结束后独立对账，禁止反填原报告。历史实验仅离线复算。
+
+## 19｜RAG 与语义评分
+
+本次实测 9 对手算与 28 对存档，两轮 Chrome、SQL、签名与报告一致，5 份报告重启前后摘要相同。四条人工判断仅与模拟器对照。现有回归和逐项证据见下。 [协议](../contracts/rag-v1.md) · [操作与验收](RAG-19.md)

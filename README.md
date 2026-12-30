@@ -4,7 +4,7 @@
 
 通过受控 HTTP 或固定样本比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**第三轮** · [v0.3 逐项标准](docs/ROUND3.md) · [源码审计](docs/AUDIT-15.md) · [当前交接](docs/HANDOFF.md)。[16 数据集导入与版本比较](docs/DATASETS-16.md)已接入工作台。[17 签名观测与三类指标](docs/METRICS-17.md)支持脱敏文本、结构校验和整数容差。[18 Agent 轨迹评测](docs/TRAJECTORY-18.md)支持等价工具路径、逐步定位与独立写入核验。
+**第三轮** · [v0.3 逐项标准](docs/ROUND3.md) · [源码审计](docs/AUDIT-15.md) · [当前交接](docs/HANDOFF.md)。[16 数据集导入与版本比较](docs/DATASETS-16.md)已接入工作台。[17 签名观测与三类指标](docs/METRICS-17.md)支持脱敏文本、结构校验和整数容差。[18 Agent 轨迹评测](docs/TRAJECTORY-18.md)支持等价工具路径、逐步定位与独立写入核验。[19 检索回放与语义评分](docs/RAG-19.md)支持存档导入、Hit@K、Recall@K、MRR@K 和离线模拟裁判。
 
 **[v0.2 端到端验收与三分钟演示](docs/DELIVERY-14.md) · [从空库复现、升级和清理](docs/REPRODUCE-14.md) · [运行证据](docs/evidence/14) · [交付边界](docs/HANDOFF.md)**
 

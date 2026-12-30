@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from .. import metrics, trajectory
+from .. import metrics, rag, trajectory
 from ..core import Adapter, InsufficientEvidence, fingerprint
 
 
@@ -78,7 +78,8 @@ def adapter(target, claim, limit=None):
     def accepts(case):
         return (claim["configSnapshot"] == config and claim["replayPolicy"] == "NEVER"
                 and case.fixture_ref == "none"
-                and (metrics.flat(case.inputs) and trajectory.valid_plan(case.expected)
+                and (rag.accepts(case.inputs, case.expected) if case.rules_version == rag.VERSION else
+                     metrics.flat(case.inputs) and trajectory.valid_plan(case.expected)
                      if case.rules_version == trajectory.VERSION else
                      metrics.accepts(case) if case.rules_version == metrics.VERSION else
                      case.rules_version == "equals-v1" and fields(case.inputs) and fields(case.expected)))
@@ -91,7 +92,7 @@ def adapter(target, claim, limit=None):
                    "Accept-Encoding": "identity", "Idempotency-Key": scope,
                    "X-Trace-Id": claim["traceId"], "X-Attempt-Id": claim["attemptId"]}
         request = dict(deployment=target.deployment, input=case.inputs)
-        if case.rules_version in (metrics.VERSION, trajectory.VERSION):
+        if case.rules_version in (metrics.VERSION, trajectory.VERSION, rag.VERSION):
             request["protocol"] = case.rules_version
         body = json.dumps(request, ensure_ascii=False).encode()
         if limit is not None:
@@ -107,6 +108,8 @@ def adapter(target, claim, limit=None):
             if reply["errorCode"] == "TIMEOUT" and "output" not in reply:
                 raise TimeoutError
             raise InsufficientEvidence
+        if case.rules_version == rag.VERSION:
+            return rag.observe(reply, case, scope, obs)
         if case.rules_version == metrics.VERSION:
             return metrics.observe(reply, case, scope, obs)
         if case.rules_version == trajectory.VERSION:

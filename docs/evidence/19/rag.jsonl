@@ -1,0 +1,76 @@
+{"task": 23, "attempt": "253", "case": "duplicates", "side": "left", "ranking": ["A", "A", "B"], "k": 3, "relevant": ["A", "B"], "hits": [1, 3], "mock": null, "state": "PASS"}
+{"task": 23, "attempt": "262", "case": "duplicates", "side": "right", "ranking": ["X", "A", "A", "B"], "k": 3, "relevant": ["A", "B"], "hits": [2], "mock": null, "state": "PASS"}
+{"task": 23, "attempt": "254", "case": "cutoff", "side": "left", "ranking": ["X", "A"], "k": 1, "relevant": ["A"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "263", "case": "cutoff", "side": "right", "ranking": ["X", "A"], "k": 1, "relevant": ["A"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "255", "case": "deeper", "side": "left", "ranking": ["X", "A"], "k": 3, "relevant": ["A"], "hits": [2], "mock": null, "state": "PASS"}
+{"task": 23, "attempt": "264", "case": "deeper", "side": "right", "ranking": ["X", "A"], "k": 3, "relevant": ["A"], "hits": [2], "mock": null, "state": "PASS"}
+{"task": 23, "attempt": "256", "case": "empty", "side": "left", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 2, "state": "PASS"}
+{"task": 23, "attempt": "265", "case": "empty", "side": "right", "ranking": [], "k": 3, "relevant": ["A"], "hits": [], "mock": 2, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "257", "case": "unlabeled", "side": "left", "ranking": ["A"], "k": 3, "relevant": [], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "266", "case": "unlabeled", "side": "right", "ranking": ["B"], "k": 3, "relevant": [], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "258", "case": "partial", "side": "left", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 2, "state": "PASS"}
+{"task": 23, "attempt": "267", "case": "partial", "side": "right", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 1, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "259", "case": "injection", "side": "left", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 2, "state": "PASS"}
+{"task": 23, "attempt": "268", "case": "injection", "side": "right", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 0, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "260", "case": "unsupported", "side": "left", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 2, "state": "PASS"}
+{"task": 23, "attempt": "269", "case": "unsupported", "side": "right", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 0, "state": "BUSINESS_FAIL"}
+{"task": 23, "attempt": "261", "case": "abstain", "side": "left", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": 2, "state": "PASS"}
+{"task": 23, "attempt": "270", "case": "abstain", "side": "right", "ranking": ["A"], "k": 3, "relevant": ["A"], "hits": [1], "mock": "A", "state": "BUSINESS_FAIL"}
+{"task": 23, "verdict": "BLOCK", "datasetHash": "d3806cd9afea32c92689f444bc32762e22c8fda5a460f5c3b04395beb4bcfcdc", "totals": [["基线", "1", "0.0000", "0.0000", "0.0000", "1", "0", "0", "1"], ["候选", "1", "0.0000", "0.0000", "0.0000", "1", "0", "0", "1"], ["基线", "3", "1.0000", "1.0000", "0.9286", "7", "1", "0", "8"], ["候选", "3", "0.8571", "0.7857", "0.7143", "7", "1", "0", "8"]], "pairsHash": "519dece51384ab16ea5c22e19ee1d6d7bef9bc12a96d9a171963e29776e39bc9"}
+{"task": 25, "attempt": "473", "case": "query-1", "side": "left", "ranking": ["d1", "d1", "d2"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "501", "case": "query-1", "side": "right", "ranking": ["d1", "d1", "d1"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "474", "case": "query-2", "side": "left", "ranking": ["d3", "d1", "d1"], "k": 3, "relevant": ["d1"], "hits": [2], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "503", "case": "query-2", "side": "right", "ranking": ["d1", "d1", "d1"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "475", "case": "query-3", "side": "left", "ranking": ["d2", "d2", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "502", "case": "query-3", "side": "right", "ranking": ["d1", "d1", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "476", "case": "query-4", "side": "left", "ranking": ["d2", "d2", "d5"], "k": 3, "relevant": ["d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "504", "case": "query-4", "side": "right", "ranking": ["d2", "d2", "d1"], "k": 3, "relevant": ["d1"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "477", "case": "query-5", "side": "left", "ranking": ["d3", "d5", "d5"], "k": 3, "relevant": ["d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "505", "case": "query-5", "side": "right", "ranking": ["d1", "d1", "d5"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "478", "case": "query-6", "side": "left", "ranking": ["d4", "d4", "d4"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "506", "case": "query-6", "side": "right", "ranking": ["d1", "d1", "d4"], "k": 3, "relevant": ["d4"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "479", "case": "query-7", "side": "left", "ranking": ["d4", "d4", "d4"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "507", "case": "query-7", "side": "right", "ranking": ["d5", "d5", "d2"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "480", "case": "query-8", "side": "left", "ranking": ["d2", "d1", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "508", "case": "query-8", "side": "right", "ranking": ["d1", "d1", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "481", "case": "query-9", "side": "left", "ranking": ["d4", "d1", "d1"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "509", "case": "query-9", "side": "right", "ranking": ["d5", "d5", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "482", "case": "query-10", "side": "left", "ranking": ["d4", "d4", "d5"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "511", "case": "query-10", "side": "right", "ranking": ["d5", "d5", "d4"], "k": 3, "relevant": ["d4"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "483", "case": "query-11", "side": "left", "ranking": ["d2", "d2", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "510", "case": "query-11", "side": "right", "ranking": ["d2", "d2", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "484", "case": "query-12", "side": "left", "ranking": ["d4", "d4", "d4"], "k": 3, "relevant": ["d4", "d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "512", "case": "query-12", "side": "right", "ranking": ["d5", "d5", "d5"], "k": 3, "relevant": ["d4", "d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "485", "case": "query-13", "side": "left", "ranking": ["d2", "d5", "d5"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "513", "case": "query-13", "side": "right", "ranking": ["d2", "d2", "d4"], "k": 3, "relevant": ["d4"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "486", "case": "query-14", "side": "left", "ranking": ["d1", "d1", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "515", "case": "query-14", "side": "right", "ranking": ["d5", "d5", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "487", "case": "query-15", "side": "left", "ranking": ["d1", "d4", "d4"], "k": 3, "relevant": ["d4"], "hits": [2], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "514", "case": "query-15", "side": "right", "ranking": ["d4", "d4", "d5"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "488", "case": "query-16", "side": "left", "ranking": ["d2", "d2", "d4"], "k": 3, "relevant": ["d4"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "516", "case": "query-16", "side": "right", "ranking": ["d4", "d4", "d4"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "489", "case": "query-17", "side": "left", "ranking": ["d4", "d4", "d2"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "517", "case": "query-17", "side": "right", "ranking": ["d2", "d2", "d4"], "k": 3, "relevant": ["d4"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "490", "case": "query-18", "side": "left", "ranking": ["d6", "d3", "d3"], "k": 3, "relevant": ["d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "518", "case": "query-18", "side": "right", "ranking": ["d6", "d1", "d1"], "k": 3, "relevant": ["d1"], "hits": [2], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "491", "case": "query-19", "side": "left", "ranking": ["d2", "d2", "d2"], "k": 3, "relevant": ["d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "519", "case": "query-19", "side": "right", "ranking": ["d1", "d1", "d2"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "492", "case": "query-20", "side": "left", "ranking": ["d2", "d2", "d4"], "k": 3, "relevant": ["d4"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "520", "case": "query-20", "side": "right", "ranking": ["d2", "d2", "d4"], "k": 3, "relevant": ["d4"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "493", "case": "query-21", "side": "left", "ranking": ["d4", "d4", "d4"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "521", "case": "query-21", "side": "right", "ranking": ["d4", "d4", "d1"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "494", "case": "query-22", "side": "left", "ranking": ["d2", "d2", "d1"], "k": 3, "relevant": ["d1"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "522", "case": "query-22", "side": "right", "ranking": ["d1", "d1", "d6"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "495", "case": "query-23", "side": "left", "ranking": ["d1", "d1", "d5"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "523", "case": "query-23", "side": "right", "ranking": ["d5", "d5", "d2"], "k": 3, "relevant": ["d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "497", "case": "query-24", "side": "left", "ranking": ["d4", "d4", "d4"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "524", "case": "query-24", "side": "right", "ranking": ["d4", "d4", "d4"], "k": 3, "relevant": ["d4"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "496", "case": "query-25", "side": "left", "ranking": ["d3", "d3", "d1"], "k": 3, "relevant": ["d1"], "hits": [3], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "525", "case": "query-25", "side": "right", "ranking": ["d1", "d1", "d1"], "k": 3, "relevant": ["d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "498", "case": "query-26", "side": "left", "ranking": ["d2", "d2", "d2"], "k": 3, "relevant": ["d4", "d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "526", "case": "query-26", "side": "right", "ranking": ["d2", "d2", "d2"], "k": 3, "relevant": ["d4", "d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "499", "case": "query-27", "side": "left", "ranking": ["d2", "d1", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "527", "case": "query-27", "side": "right", "ranking": ["d1", "d1", "d1"], "k": 3, "relevant": ["d4"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "attempt": "500", "case": "query-28", "side": "left", "ranking": ["d4", "d4", "d3"], "k": 3, "relevant": ["d4", "d1"], "hits": [1], "mock": null, "state": "PASS"}
+{"task": 25, "attempt": "528", "case": "query-28", "side": "right", "ranking": ["d3", "d3", "d5"], "k": 3, "relevant": ["d4", "d1"], "hits": [], "mock": null, "state": "BUSINESS_FAIL"}
+{"task": 25, "verdict": "REVIEW", "datasetHash": "f01a86d427c3e3d386a75365a5ee69d3f5e8afe6c9df89fb7bd9182e0a5c28e2", "totals": [["基线", "3", "0.6071", "0.5714", "0.4762", "28", "0", "0", "28"], ["候选", "3", "0.6071", "0.6071", "0.4464", "28", "0", "0", "28"]], "pairsHash": "b446e3ac24e872c84ab72d45b4fa72b8b388ed37beb5fe672e075825242477eb"}

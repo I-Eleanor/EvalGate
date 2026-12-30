@@ -35,7 +35,7 @@ jobs:
           uv run --frozen pytest -q ../deploy/targets/test_online.py
           uv run --frozen python ../deploy/check_apps.py
           uv run --frozen python ../deploy/check14.py
-          uv run --frozen pytest -q ../deploy/test_delivery.py
+          uv run --frozen pytest -q ../deploy/test_delivery.py ../deploy/test_rag_tools.py
           uv run --frozen pytest -q ../deploy/test_model.py ../deploy/test_observe.py
           uv run --frozen python ../deploy/check_model.py
       - name: Check archived system experiments
@@ -81,6 +81,10 @@ jobs:
         run: python deploy/verify_metrics.py
       - name: Verify trajectory steps and decisions against the independent booking ledger
         run: python deploy/verify_trajectory.py
+      - name: Check mock judge controls and archived rankings through Chrome and SQL
+        run: |
+          engine/.venv/bin/python deploy/calibrate.py
+          python deploy/verify_rag.py
       - name: Run fixed samples through the queue
         run: python deploy/queue_smoke.py --interrupt-broker --crash
       - name: Container logs

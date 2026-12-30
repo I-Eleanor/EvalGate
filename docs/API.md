@@ -175,3 +175,7 @@ JSONL 的 preview 与 import 增加可选 rulesVersion，默认 equals-v1。metr
 ## 18｜Agent 轨迹评测
 
 JSONL 预览及发布支持 rulesVersion=trajectory-v1。数据规范、HTTP 签名和步骤引用见[协议](../contracts/trajectory-v1.md)。GET /api/v1/tasks/{id}/report 的轨迹配对新增 trajectory=true、baselineMetrics 和 candidateMetrics。后两者取最终已核验规则，缺证为 null 或缺省。工作台取完所有分页后按侧和指标统计，筛选不改变分母。旧套件不返回这三个字段。尝试详情沿用原接口。
+
+## 19｜RAG 与语义评分
+
+预览和发布传 rulesVersion=rag-v1。report 配对增加 ragPlan、baselineRank、candidateRank，后两项为最终尝试断言数组，异常可为空。尝试增加 archive 冻结输入。任务门禁理由增加 ARCHIVE_REPLAY。旧协议不返回回放数据。 [协议](../contracts/rag-v1.md) · [操作与验收](RAG-19.md)

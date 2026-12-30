@@ -5,6 +5,7 @@ import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { catalog, list, summary, terminal, type Pair, type Schema, type Task } from './api'
 import { lazyTable, date, describe, Failure, Status } from './shared'
 import { Gate, RuleChanges, changes } from './Gate'
+import { RagSummary, Ranking } from './Rag'
 import { TrajectorySummary, Trace } from './Trajectory'
 
 const Table = lazyTable<Pair>()
@@ -115,6 +116,7 @@ function Report({ task, base, candidate }: { task: Task, base: string, candidate
         </div>
       })}
     </div>
+    {pairs[0]?.ragPlan && <RagSummary pairs={pairs}/>}
     {pairs[0]?.trajectory && <TrajectorySummary pairs={pairs}/>}
     <Table key={filter} className="panel" rowKey="baselineExecutionId" dataSource={rows}
       pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }} scroll={{ x: 740 }}
@@ -173,6 +175,7 @@ function History({ taskId, pair, title, role, id }: {
       <b>第 {a.attemptNo} 次尝试 #{a.attemptId} · {history.unit.finalAttemptId === a.attemptId ? '最终结果' : '历史尝试'}</b>
       <p>{a.status} · {a.workerId} · {date(a.startedAt)} · 耗时 {a.timings?.durationMs == null ? '未知' : a.timings.durationMs + ' ms'}</p>
       {a.errorCode && <p className="warning">{a.errorCode} · {a.outcome || a.status}</p>}
+      {pair.ragPlan && <Ranking attempt={a}/>}
       {pair.trajectory && <Trace attempt={a}/>}
       {a.assertions?.length ? <table className="rules">
         <thead><tr><th>断言规则</th><th>预期</th><th>实际</th><th>结论</th></tr></thead>

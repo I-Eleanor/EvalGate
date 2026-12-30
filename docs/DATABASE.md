@@ -88,3 +88,7 @@
 ## 18｜Agent 轨迹评测
 
 沿用 Flyway V3，不更新旧行。suite_version.rules_version 固定 trajectory-v1，case_item.expected_json 冻结目标依赖与写入预期。attempt_result 的 evidence_json 保存签名事件及写入，assertions_json 保存逐项定位，verified_rules 保存六个布尔值。缺证时前两者为空，后者 SQL NULL。报告按 execution.final_attempt_id 左连接，保留未收到结果的计划执行。演示 SQLite 的 runs、calls、reservations 只属于外部工具服务，与平台 MySQL 分离。
+
+## 19｜RAG 与语义评分
+
+沿用 V3。suite_version 保存规则版本和数据摘要，case_item.input_json 冻结双侧排名、来源与可选语义输入，expected_json 保存 K 和标注。attempt_result 保存签名事实、精确排名和布尔核验结果，报告按 final_attempt_id 读取，不更新历史行。 [协议](../contracts/rag-v1.md) · [操作与验收](RAG-19.md)

@@ -53,7 +53,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: {
-                    rulesVersion?: "equals-v1" | "metrics-v2" | "trajectory-v1";
+                    rulesVersion?: "equals-v1" | "metrics-v2" | "trajectory-v1" | "rag-v1";
                 };
                 header?: never;
                 path: {
@@ -113,7 +113,7 @@ export interface paths {
         post: {
             parameters: {
                 query: {
-                    rulesVersion?: "equals-v1" | "metrics-v2" | "trajectory-v1";
+                    rulesVersion?: "equals-v1" | "metrics-v2" | "trajectory-v1" | "rag-v1";
                     suiteKey: string;
                     revision: number;
                     datasetHash: string;
@@ -887,7 +887,7 @@ export interface components {
             deadlineAt: string;
         };
         /** @enum {string} */
-        GateReason: "CRITICAL_PASSED" | "NEW_CRITICAL_FAILURE" | "PERSISTING_CRITICAL_FAILURE" | "NO_CRITICAL_COVERAGE" | "TIMEOUT" | "MISSING" | "EXECUTION_ERROR" | "INSUFFICIENT_EVIDENCE" | "ENVIRONMENT_MISMATCH";
+        GateReason: "CRITICAL_PASSED" | "NEW_CRITICAL_FAILURE" | "PERSISTING_CRITICAL_FAILURE" | "NO_CRITICAL_COVERAGE" | "TIMEOUT" | "MISSING" | "EXECUTION_ERROR" | "INSUFFICIENT_EVIDENCE" | "ENVIRONMENT_MISMATCH" | "ARCHIVE_REPLAY";
         GateDetail: {
             /** @enum {string} */
             change: "REGRESSED" | "IMPROVED" | "UNCHANGED" | "INCOMPARABLE";
@@ -907,6 +907,12 @@ export interface components {
             severity: components["schemas"]["Severity"];
             repeatNo: number;
             trajectory?: boolean;
+            ragPlan?: {
+                k: number;
+                relevant: string[];
+            };
+            baselineRank?: components["schemas"]["Assertion"][] | null;
+            candidateRank?: components["schemas"]["Assertion"][] | null;
             baselineMetrics?: {
                 [key: string]: boolean;
             } | null;
@@ -946,6 +952,9 @@ export interface components {
             errorCode: string | null;
             outcome: string | null;
             expected: {
+                [key: string]: unknown;
+            };
+            archive?: {
                 [key: string]: unknown;
             };
             assertions: components["schemas"]["Assertions"];

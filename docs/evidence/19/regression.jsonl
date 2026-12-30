@@ -1,0 +1,20 @@
+{"task": "22", "pairs": 100, "before": "af22e8a9ab17acc5e400d81da89009ab06d9bcb5e1b5e735b0771392c963c0fd", "after": "af22e8a9ab17acc5e400d81da89009ab06d9bcb5e1b5e735b0771392c963c0fd"}
+{"task": "24", "pairs": 101, "before": "37498c9daf8a3a2366308e8fb28224e89726faecf712a1ae6cc939ffc4283e12", "after": "37498c9daf8a3a2366308e8fb28224e89726faecf712a1ae6cc939ffc4283e12"}
+{"task": "26", "pairs": 100, "before": "b5ce359041762a91c14633b97e6d657bdf25d8af6e587028fdf26830638f9ea8", "after": "b5ce359041762a91c14633b97e6d657bdf25d8af6e587028fdf26830638f9ea8"}
+{"task": 23, "pairs": 9, "before": "519dece51384ab16ea5c22e19ee1d6d7bef9bc12a96d9a171963e29776e39bc9", "after": "519dece51384ab16ea5c22e19ee1d6d7bef9bc12a96d9a171963e29776e39bc9"}
+{"task": 25, "pairs": 28, "before": "b446e3ac24e872c84ab72d45b4fa72b8b388ed37beb5fe672e075825242477eb", "after": "b446e3ac24e872c84ab72d45b4fa72b8b388ed37beb5fe672e075825242477eb"}
+{"project": 5, "mysqlFinalResults": 602, "matchedReceipts": 602, "counts": [{"task": "22", "role": "BASELINE", "count": 100}, {"task": "22", "role": "CANDIDATE", "count": 100}, {"task": "24", "role": "BASELINE", "count": 101}, {"task": "24", "role": "CANDIDATE", "count": 101}, {"task": "26", "role": "BASELINE", "count": 100}, {"task": "26", "role": "CANDIDATE", "count": 100}]}
+{"taskId": "12", "verdict": "BLOCK", "reasons": ["NEW_CRITICAL_FAILURE", "TIMEOUT"]}
+{"taskId": "13", "verdict": "REVIEW", "reasons": ["PERSISTING_CRITICAL_FAILURE"]}
+{"taskId": "14", "verdict": "PASS", "reasons": ["CRITICAL_PASSED"]}
+{"taskId": "15", "verdict": "REVIEW", "reasons": ["NO_CRITICAL_COVERAGE"]}
+{"taskId": "16", "verdict": "PASS", "reasons": ["CRITICAL_PASSED"]}
+{"taskId": "17", "verdict": "REVIEW", "reasons": ["ENVIRONMENT_MISMATCH"]}
+{"taskId": "18", "verdict": "REVIEW", "reasons": ["INSUFFICIENT_EVIDENCE"]}
+{"taskId": "19", "verdict": "REVIEW", "reasons": ["EXECUTION_ERROR"]}
+{"taskId": "20", "verdict": "BLOCK", "reasons": ["NEW_CRITICAL_FAILURE"]}
+{"taskId": "21", "verdict": "REVIEW", "reasons": ["MISSING"]}
+{"task": 28, "unsignedRejected": 4, "verdict": "REVIEW"}
+{"task": 29, "verdict": "BLOCK", "planned": 120, "verified": 114, "missing": 6, "totals": {"selection": ["通过 10 / 已核验 10 / 计划 10 · 缺证 0", "通过 8 / 已核验 9 / 计划 10 · 缺证 1"], "arguments": ["通过 10 / 已核验 10 / 计划 10 · 缺证 0", "通过 8 / 已核验 9 / 计划 10 · 缺证 1"], "dependencies": ["通过 10 / 已核验 10 / 计划 10 · 缺证 0", "通过 7 / 已核验 9 / 计划 10 · 缺证 1"], "redundancy": ["通过 10 / 已核验 10 / 计划 10 · 缺证 0", "通过 7 / 已核验 9 / 计划 10 · 缺证 1"], "recovery": ["通过 10 / 已核验 10 / 计划 10 · 缺证 0", "通过 8 / 已核验 9 / 计划 10 · 缺证 1"], "effects": ["通过 10 / 已核验 10 / 计划 10 · 缺证 0", "通过 5 / 已核验 9 / 计划 10 · 缺证 1"]}}
+{"task": 35, "verdict": "BLOCK", "datasetHash": "d3806cd9afea32c92689f444bc32762e22c8fda5a460f5c3b04395beb4bcfcdc", "totals": [["基线", "1", "0.0000", "0.0000", "0.0000", "1", "0", "0", "1"], ["候选", "1", "0.0000", "0.0000", "0.0000", "1", "0", "0", "1"], ["基线", "3", "1.0000", "1.0000", "0.9286", "7", "1", "0", "8"], ["候选", "3", "0.8571", "0.7857", "0.7143", "7", "1", "0", "8"]], "pairsHash": "be26c633e78a0560c84592616e125b3ecc0a151637e997e404d3901b98e1f01a"}
+{"task": 36, "verdict": "REVIEW", "datasetHash": "f01a86d427c3e3d386a75365a5ee69d3f5e8afe6c9df89fb7bd9182e0a5c28e2", "totals": [["基线", "3", "0.6071", "0.5714", "0.4762", "28", "0", "0", "28"], ["候选", "3", "0.6071", "0.6071", "0.4464", "28", "0", "0", "28"]], "pairsHash": "9a128641e052394ead2ddd01be5053a2cfe4e8d31803afc7ece8bdc8e3fb6476"}

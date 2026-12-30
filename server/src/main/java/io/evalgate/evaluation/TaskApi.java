@@ -49,7 +49,15 @@ record TaskApi(TaskService tasks, Queries queries, Catalog catalog, Json json) {
         var pairs = queries.pairs(id, w);
         pairs.forEach(row -> {
             json.decode(row, "gate");
-            if (io.evalgate.catalog.Trajectory.VERSION.equals(row.remove("reportProtocol"))) {
+            Object protocol = row.remove("reportProtocol");
+            if (io.evalgate.catalog.Rag.VERSION.equals(protocol)) {
+                json.decode(row,"ragPlan","baselineRank","candidateRank");
+            } else {
+                row.remove("ragPlan");
+                row.remove("baselineRank");
+                row.remove("candidateRank");
+            }
+            if (io.evalgate.catalog.Trajectory.VERSION.equals(protocol)) {
                 json.decode(row,"baselineMetrics","candidateMetrics");
                 row.put("trajectory",true);
             } else {
@@ -76,7 +84,7 @@ record TaskApi(TaskService tasks, Queries queries, Catalog catalog, Json json) {
     Page<?> attempts(@PathVariable long id, Window w) {
         Problem.require(queries.execution(id));
         var rows = queries.attempts(id, w);
-        rows.forEach(row -> json.decode(row, "expected", "assertions", "evidence", "timings"));
+        rows.forEach(row -> json.decode(row, "archive", "expected", "assertions", "evidence", "timings"));
         return w.page(rows, row -> row.get("attemptId").toString());
     }
 }

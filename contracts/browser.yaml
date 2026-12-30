@@ -14,7 +14,7 @@ paths:
     post:
       parameters:
         - { name: project, in: path, required: true, schema: { type: string } }
-        - &rulesVersion { name: rulesVersion, in: query, schema: { type: string, enum: [equals-v1, metrics-v2, trajectory-v1], default: equals-v1 } }
+        - &rulesVersion { name: rulesVersion, in: query, schema: { type: string, enum: [equals-v1, metrics-v2, trajectory-v1, rag-v1], default: equals-v1 } }
       requestBody: &jsonl
         required: true
         description: UTF-8 JSONL up to 1 MiB, 1–500 rows of caseKey, severity, input and expected (http-v1)
@@ -282,7 +282,7 @@ components:
         deadlineAt: { type: string }
     GateReason:
       type: string
-      enum: [CRITICAL_PASSED, NEW_CRITICAL_FAILURE, PERSISTING_CRITICAL_FAILURE, NO_CRITICAL_COVERAGE, TIMEOUT, MISSING, EXECUTION_ERROR, INSUFFICIENT_EVIDENCE, ENVIRONMENT_MISMATCH]
+      enum: [CRITICAL_PASSED, NEW_CRITICAL_FAILURE, PERSISTING_CRITICAL_FAILURE, NO_CRITICAL_COVERAGE, TIMEOUT, MISSING, EXECUTION_ERROR, INSUFFICIENT_EVIDENCE, ENVIRONMENT_MISMATCH, ARCHIVE_REPLAY]
     GateDetail:
       type: object
       required: [change, reasons, baselineAttemptId, candidateAttemptId, baselineError, candidateError, regressed, recovered, persistent]
@@ -308,6 +308,14 @@ components:
         severity: { $ref: '#/components/schemas/Severity' }
         repeatNo: { type: integer }
         trajectory: { type: boolean }
+        ragPlan:
+          type: object
+          required: [k, relevant]
+          properties:
+            k: { type: integer }
+            relevant: { type: array, items: { type: string } }
+        baselineRank: &rank { type: [array, 'null'], items: { $ref: '#/components/schemas/Assertion' } }
+        candidateRank: *rank
         baselineMetrics: { type: [object, 'null'], additionalProperties: { type: boolean } }
         candidateMetrics: { type: [object, 'null'], additionalProperties: { type: boolean } }
         baselineState: { $ref: '#/components/schemas/State' }
@@ -352,6 +360,7 @@ components:
         errorCode: { type: [string, 'null'] }
         outcome: { type: [string, 'null'] }
         expected: { type: object, additionalProperties: true }
+        archive: { type: object, additionalProperties: true }
         assertions: { $ref: '#/components/schemas/Assertions' }
         evidence: { $ref: '#/components/schemas/Evidence' }
         timings: { $ref: '#/components/schemas/Timing' }

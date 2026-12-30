@@ -59,7 +59,12 @@ class Witness(BaseHTTPRequestHandler):
         version, inputs = data["deployment"], data["input"]
         protocol = data.get("protocol")
         scope, attempt = self.headers["Idempotency-Key"], self.headers["X-Attempt-Id"]
-        if protocol == "trajectory-v1" and version in ("control", "trial"):
+        if protocol == "rag-v1" and version in ("left", "right"):
+            from mock_judge import judge
+            output = dict(ranking=inputs[version])
+            if "reference" in inputs:
+                output["judge"] = judge(inputs["question"], inputs["reference"], inputs[version+"Answer"])
+        elif protocol == "trajectory-v1" and version in ("control", "trial"):
             if (not isinstance(inputs, dict) or inputs.keys() != {"scenario", "item"}
                     or type(inputs["item"]) is not int or not 0 < inputs["item"] <= 999999
                     or inputs["scenario"] not in ("alternate","wrongTool","wrongArgs","early","redundant",

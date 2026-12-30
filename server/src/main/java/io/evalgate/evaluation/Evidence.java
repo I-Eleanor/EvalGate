@@ -3,6 +3,7 @@ package io.evalgate.evaluation;
 import io.evalgate.catalog.Targets;
 import io.evalgate.catalog.Metrics;
 import io.evalgate.catalog.Trajectory;
+import io.evalgate.catalog.Rag;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -55,7 +56,8 @@ final class Evidence {
             require(snapshot.get("isolationId").equals(facts.get("receipt")));
             rules = json.mapper().convertValue(snapshot.get("expected"),new tools.jackson.core.type.TypeReference<>() {});
             boolean trajectory = Trajectory.VERSION.equals(snapshot.get("rulesVersion"));
-            if (trajectory || Metrics.VERSION.equals(snapshot.get("rulesVersion"))) {
+            boolean rag = Rag.VERSION.equals(snapshot.get("rulesVersion"));
+            if (rag || trajectory || Metrics.VERSION.equals(snapshot.get("rulesVersion"))) {
                 require(facts.keySet().equals(Set.of("deployment","receipt","status","output","proof")));
                 require(facts.get("output") instanceof Map<?,?>);
                 var output = (Map<?,?>)facts.get("output");
@@ -64,6 +66,9 @@ final class Evidence {
                 var signed = List.of(snapshot.get("rulesVersion"), facts.get("deployment"),facts.get("receipt"),
                         snapshot.get("attemptId"),evidence.get("inputHash"),output);
                 require(signature(observerKey, json.encode(signed), facts.get("proof")));
+                if (rag) return Rag.verify(json.mapper().convertValue(snapshot.get("inputs"),
+                        new tools.jackson.core.type.TypeReference<>() {}),rules,facts.get("deployment"),
+                        output,facts.get("receipt"),result.assertions());
                 if (trajectory) return new Trajectory(rules).verify(output,facts.get("receipt"),result.assertions());
                 Metrics.data(output);
                 var verified = new TreeMap<String,Boolean>();

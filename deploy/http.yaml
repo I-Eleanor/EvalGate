@@ -23,7 +23,7 @@ services:
     volumes: ["./reservations.py:/lab.py:ro", "booking:/tmp"]
   eg-observer:
     <<: *example
-    volumes: ["./observer.py:/example.py:ro", "booking:/ledger:ro"]
+    volumes: ["./observer.py:/example.py:ro", "./mock_judge.py:/mock_judge.py:ro", "booking:/ledger:ro"]
     environment:
       EG_TARGET_DEMO: ${EG_TARGET_DEMO:?set EG_TARGET_DEMO}
       EG_OBSERVER_KEY: ${EG_OBSERVER_KEY:-}

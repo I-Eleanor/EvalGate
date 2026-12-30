@@ -3,6 +3,7 @@ package io.evalgate.evaluation;
 import io.evalgate.common.Json;
 import io.evalgate.catalog.Metrics;
 import io.evalgate.catalog.Trajectory;
+import io.evalgate.catalog.Rag;
 import io.evalgate.catalog.Targets;
 import io.evalgate.common.Problem;
 import io.evalgate.dispatch.Outbox;
@@ -141,7 +142,7 @@ public class Attempts {
         json.snapshot(Map.of("assertions",r.assertions(),"evidence",r.evidence()));
         Map<String,Boolean> verified = null;
         if (error && (!r.assertions().isEmpty() || !r.evidence().isEmpty())
-                && Set.of(Metrics.VERSION,Trajectory.VERSION).contains(snapshot(owner.execution).get("rulesVersion"))) throw Problem.invalid();
+                && Set.of(Metrics.VERSION,Trajectory.VERSION,Rag.VERSION).contains(snapshot(owner.execution).get("rulesVersion"))) throw Problem.invalid();
         if (!error) {
             try {
                 verified = Evidence.verify(json,targets,snapshot(owner.execution),r,observerKey);

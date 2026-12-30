@@ -11,6 +11,7 @@ const reasons: Record<Schema['GateReason'], string> = {
   MISSING: '执行缺少有效结果',
   EXECUTION_ERROR: '执行异常，无法核验业务结果',
   INSUFFICIENT_EVIDENCE: '断言或业务证据不足',
+  ARCHIVE_REPLAY: '存档复算与离线模拟只供核对，不能自动放行',
   ENVIRONMENT_MISMATCH: '服务、凭证引用或超时预算不同，超出允许的变更范围',
 }
 

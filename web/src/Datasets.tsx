@@ -98,11 +98,14 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
   return <>
     <div className="row">
       <h3>批量发布</h3>
-      {rulesVersion === 'trajectory-v1' ? <a href="/trajectory.jsonl" download>下载轨迹模板</a> :
+      {rulesVersion === 'rag-v1' ? <><a href="/rag.jsonl" download>下载检索模板</a> <a href="/archive.jsonl" download>下载历史回放</a></> :
+        rulesVersion === 'trajectory-v1' ? <a href="/trajectory.jsonl" download>下载轨迹模板</a> :
         rulesVersion === 'metrics-v2' ? <a href="/metrics.jsonl" download>下载指标模板</a> :
         <a href="/dataset.jsonl" download>下载 JSONL 模板</a>}
     </div>
-    <p>仅上传脱敏数据。UTF-8，每行一个用例，最多 500 条、1 MiB。{rulesVersion === 'trajectory-v1'
+    <p>仅上传脱敏数据。UTF-8，每行一个用例，最多 500 条、1 MiB。{rulesVersion === 'rag-v1'
+      ? '配置左右排名、存档深度、K 和相关文档。登记 archive-left 与 archive-right。可选参考文本和双侧回答仅做离线模拟。'
+      : rulesVersion === 'trajectory-v1'
       ? '需独立观测工具与业务写入。配置目标、可替代工具、参数、前置目标和单笔写入预期。'
       : rulesVersion === 'metrics-v2'
       ? '需要签名观测服务。每行 1–8 个指标，支持精确匹配、结构校验、整数绝对容差。文本最多 128 字符。'
@@ -117,6 +120,7 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
           setRules(e.target.value)
         }}>
           <option value="equals-v1">equals-v1 · 标量相等</option>
+          <option value="rag-v1">rag-v1 · 检索回放与模拟裁判</option>
           <option value="trajectory-v1">trajectory-v1 · Agent 轨迹</option>
           <option value="metrics-v2">metrics-v2 · 签名指标</option>
         </select></label>

@@ -1,0 +1,21 @@
+IMPORT race {200=5, 201=1, 409=6} versions=1 cases=100
+IMPORT rejected lines 2..18; malformed UTF-8 line 2; no raw invalid content echoed
+IMPORT size 1048576 accepted 1048577 rejected; 500 accepted 501 rejected; replay=200 conflict=409
+IMPORT fault at 251 after 250 inserts: versions=0 cases=0 retry=251
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 30.97 s -- in io.evalgate.evaluation.ApiTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in io.evalgate.evaluation.QualityGateTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in io.evalgate.evaluation.RagTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.172 s -- in io.evalgate.HealthTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+      Tests  18 passed (18)
+✓ built in 836ms
+broker resume to observed terminal ms 30 29859
+broker resume to observed terminal ms 31 29906
+worker resume to observed terminal ms 32 8750
+saved 32 ['REPORTED', 'REPORTED']
+worker resume to observed terminal ms 33 7719
+committed 33 ['REPORTED', 'REPORTED']
+worker resume to observed terminal ms 34 68703
+executing 34 ['EXPIRED', 'REPORTED', 'REPORTED']
+OK Chrome fixture demo, replay 202 -> 200, terminal polling stopped

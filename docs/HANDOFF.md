@@ -1,19 +1,19 @@
-# 会话 18｜Agent 轨迹评测
+# 会话 19｜RAG 与语义评分
 
-main · 前轮 c903d5f · 审计 bf16249 · 16 为 71060a5 · 17 为 4a6828a。18 交付版本用 git log -1 -- docs/HANDOFF.md 定位。核对本地、远程 main 与该版本的 [push CI](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml)。未全部成功就留在 18，修复并重新验收。
+main · 18 输入 135f09c，CI 52664544886 通过。19 的交付 SHA 用 git log -1 -- docs/HANDOFF.md 定位。核对本地、远程 main 与[同 SHA Actions](https://github.com/I-Eleanor/EvalGate/actions/workflows/ci.yml)。未全绿留在 19，修复并复验。20 只待新对话启动。
 
-[工作台与逐项验收](TRAJECTORY-18.md) · [规范](../contracts/trajectory-v1.md) · [实测](evidence/18) · [学习](learning/18-trajectory.md) · [风险](KNOWN_ISSUES.md)
+[操作和验收](RAG-19.md) · [协议](../contracts/rag-v1.md) · [新实测](evidence/19) · [学习](learning/19-rag.md) · [限制](KNOWN_ISSUES.md)
 
-- 18 通过不可变套件配置工具别名和依赖，按签名调用与独立持久化行重算六项。任务 33 为 12 通过、7 业务失败、1 缺证异常，114/120 项已核验，门禁按预期 BLOCK。
-- Java 26、Python 158、Web 17。固定样本、HTTP、队列故障、门禁、602 条收件、重启历史摘要和 17 防伪通过。旧应用、模型与性能仅历史复算。
-- 决策、库存及审批响应、故障为模拟，HTTP、事务、独立只读核验及平台链路真实。限可信观测与单笔新增，未调用付费模型。19 仅待新对话启动。
+- 新跑真实 Chrome、Java、MySQL、RabbitMQ、Worker、签名回放。手算 9 对 BLOCK，旧排名 28 对 REVIEW，重建后复跑一致。五份历史摘要一致。Java 28、Python 180、Web 18、602 条收件、轨迹、队列与门禁通过。
+- 用户对四条合成回答提供判断。模拟一致 4/4，位置偏置对照检出 4/4 变分。只验程序，未测真实裁判，未调用模型、修改旧应用或消耗授权。
+- 回放不保证历史来源可信，旧试题不得作为独立留出。20 没有预批费用或模型。先取得授权，预算不足停在 20。
 
-## 仅在 18 同 SHA 的全部 Actions 成功后复制到新对话
+## 仅在 19 同 SHA 全部 Actions 成功后复制到新对话
 
-继续开发 EvalGate，第三轮会话 19「RAG 与语义评分」。GitHub I-Eleanor/EvalGate，工作区 main。前轮 c903d5f，审计 bf16249，16 为 71060a5，17 为 4a6828a，18 用 git log -1 -- docs/HANDOFF.md 定位。首先核对工作区、本地与远程 SHA 及对应 Actions，未通过则先完成 18。
+继续开发 EvalGate，第三轮会话 20「封存的真实多模型实验」。GitHub I-Eleanor/EvalGate，main。第二轮 c903d5f，审计 bf16249，16 为 71060a5，17 为 4a6828a，18 为 135f09c，19 用 git log -1 -- docs/HANDOFF.md 定位。先核对本地、远程、工作区与对应 Actions，未通过先处理 19。
 
-阅读 README.md、AGENTS.md、docs 下的 HANDOFF、PROGRESS、ROADMAP、ROUND3、AUDIT-15、PRD、KNOWN_ISSUES、DATASETS-16、METRICS-17、TRAJECTORY-18、ARCHITECTURE、DATABASE、API、DECISIONS、VALIDATION，相关契约、核心源码、应用接入、历史检索结果及测试。上一级本地交接补充仅限本地读取，禁止公开。
+阅读 README.md、AGENTS.md、docs 下的 HANDOFF、PROGRESS、ROADMAP、ROUND3、AUDIT-15、PRD、KNOWN_ISSUES、DATASETS-16、METRICS-17、TRAJECTORY-18、RAG-19、MODEL-11、ARCHITECTURE、DATABASE、API、DECISIONS、VALIDATION、相关契约、源码、应用接入、历史证据和测试。上一级本地交接仅本地阅读，禁止公开。
 
-本对话只做会话 19。严格按 docs/ROUND3.md 共同和 19 专项标准，统一导入检索排名与标注，复用已有结果，手算对照 Hit@K、Recall@K、MRR，覆盖重复文档、空集、无标注和截断。语义裁判输出量表、依据与弃权，以人工标注对比、交换顺序、无依据回答和提示注入反例校验。无效输出不得放行，裁判不得推翻硬断言。只验接口和离线校准程序，真实裁判校准留到 20。贯通工作台及报告，保留 16–18 的导入、版本、快照、签名、防伪、轨迹、旧协议、队列与门禁回归。
+本对话只做会话 20，严格按 docs/ROUND3.md 共同与 20 专项标准。先确认至少两个真实模型、裁判调用授权与费用上限，旧授权已耗尽。未明确获准不得调用。预算不足停在 20，缩减需用户明确同意并重新封存。先封存分层数据、答案、排除规则、随机顺序、重复数与预算。目标至少 100 个独立留出样本，覆盖结构化、检索问答和工具任务，预设至少 20 个样本每侧重复 3 次。旧题仅作开发集，独立样本数与调用数分开。相同输入、环境和评分口径，固定提示比较模型，提示词消融另列。实际裁判用人工标注盲核，报告一致性、位置偏差、弃权、错误样例。配对展示改善、退化、异常、缺失、置信区间、P95、用量与费用来源。无差异可通过，禁止事后挑题。
 
-由你主导实现与排障，简明说明取舍。禁止修改被测应用、调用付费模型、执行上传脚本、破坏历史数据或提前开发 20。区分新实测、模拟、真实组件和历史复算。失败定位修复并复验，不降低标准。逐项记录预期、实际和证据，更新源码、测试、契约、操作说明、交接、学习、进度及风险。检查敏感信息，提交同步 GitHub，等全部 Actions 通过并核对本地远程版本。全部通过后才给下一会话完整开场白。只做本阶段，完成后停下并提醒换对话，禁止自动进入下一阶段。
+由你主导实现、实验、测试与排障，说明重要取舍。保留既有版本、证据和门禁回归，禁止修改被测应用、执行上传脚本、泄露凭证与私有样本、破坏历史数据或提前开发 21。区分新实测、历史复算、模拟与真实组件。逐项记录命令、预期、实际与证据。失败修复重验，不降标准。更新源码、测试、契约、操作说明、交接、学习、进度和风险。检查敏感信息，提交同步 GitHub，等全部 Actions 成功并核对 SHA。全部通过才给下一会话完整开场白。只做本阶段，完成后停下并提醒换对话，禁止自动进入下一阶段。

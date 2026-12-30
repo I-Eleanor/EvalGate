@@ -117,10 +117,11 @@ record QualityGate(JdbcTemplate db, Json json, TransactionTemplate tx) {
         var updates = db.query("""
             SELECT b.id bId,b.state bState,b.final_attempt_id bAttempt,ba.error_code bError,br.verified_rules bRules,
                    d.id dId,d.state dState,d.final_attempt_id dAttempt,da.error_code dError,dr.verified_rules dRules,
-                   c.severity
+                   s.rules_version,c.severity
             FROM execution b JOIN execution d ON d.task_id=b.task_id AND d.case_item_id=b.case_item_id
                  AND d.repeat_no=b.repeat_no AND d.role='CANDIDATE'
             JOIN eval_task t ON t.id=b.task_id
+            JOIN suite_version s ON s.id=t.suite_version_id
             JOIN case_item c ON c.id=b.case_item_id AND c.suite_version_id=t.suite_version_id
             LEFT JOIN attempt ba ON ba.id=b.final_attempt_id AND ba.status='REPORTED'
             LEFT JOIN attempt da ON da.id=d.final_attempt_id AND da.status='REPORTED'
@@ -128,6 +129,7 @@ record QualityGate(JdbcTemplate db, Json json, TransactionTemplate tx) {
             LEFT JOIN attempt_result dr ON dr.attempt_id=da.id AND dr.outcome=d.state
             WHERE b.task_id=? AND b.role='BASELINE' AND b.repeat_no<=t.repetitions ORDER BY b.id
             """,(rs,n) -> {
+                if ("rag-v1".equals(rs.getString("rules_version"))) reasons.add("ARCHIVE_REPLAY");
                 var base = side(rs,"b");
                 var next = side(rs,"d");
                 boolean critical = "CRITICAL".equals(rs.getString("severity"));

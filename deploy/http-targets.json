@@ -76,5 +76,17 @@
     "credentialRef": "EG_TARGET_DEMO",
     "deployment": "trial",
     "timeoutMs": 5000
+  },
+  "archive-left": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "left",
+    "timeoutMs": 2000
+  },
+  "archive-right": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "right",
+    "timeoutMs": 2000
   }
 }

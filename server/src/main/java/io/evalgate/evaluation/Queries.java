@@ -51,7 +51,10 @@ interface Queries {
         SELECT CAST(b.id AS CHAR) baselineExecutionId,CAST(d.id AS CHAR) candidateExecutionId,
                c.case_key caseKey,c.severity,b.repeat_no repeatNo,b.state baselineState,d.state candidateState,
                c.fixture_ref fixtureRef,c.replay_policy replayPolicy,b.gate_detail gate,
-               s.rules_version reportProtocol,br.verified_rules baselineMetrics,dr.verified_rules candidateMetrics
+               s.rules_version reportProtocol,br.verified_rules baselineMetrics,dr.verified_rules candidateMetrics,
+               IF(s.rules_version='rag-v1',c.expected_json,NULL) ragPlan,
+               IF(s.rules_version='rag-v1',br.assertions_json,NULL) baselineRank,
+               IF(s.rules_version='rag-v1',dr.assertions_json,NULL) candidateRank
         FROM execution b JOIN execution d ON d.task_id=b.task_id AND d.case_item_id=b.case_item_id
              AND d.repeat_no=b.repeat_no AND d.role='CANDIDATE'
         JOIN case_item c ON c.id=b.case_item_id JOIN suite_version s ON s.id=c.suite_version_id
@@ -68,10 +71,11 @@ interface Queries {
         SELECT CAST(a.id AS CHAR) attemptId,a.attempt_no attemptNo,a.worker_id workerId,a.status,
                DATE_FORMAT(a.started_at,'%Y-%m-%dT%H:%i:%s.%fZ') startedAt,
                DATE_FORMAT(a.finished_at,'%Y-%m-%dT%H:%i:%s.%fZ') finishedAt,
-               a.error_code errorCode,r.outcome,c.expected_json expected,r.assertions_json assertions,
+               a.error_code errorCode,r.outcome,IF(s.rules_version='rag-v1',c.input_json,NULL) archive,c.expected_json expected,r.assertions_json assertions,
                r.evidence_json evidence,r.timings_json timings,r.tokens_in tokensIn,r.tokens_out tokensOut,
                CAST(r.cost AS CHAR) cost,r.currency,r.pricing_version pricingVersion
         FROM attempt a JOIN execution e ON a.execution_id=e.id JOIN case_item c ON c.id=e.case_item_id
+        JOIN suite_version s ON s.id=c.suite_version_id
         LEFT JOIN attempt_result r ON r.attempt_id=a.id
         WHERE e.id=#{execution} AND a.id>#{w.cursor} ORDER BY a.id LIMIT #{w.fetch}
         """)
