@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
+from .. import metrics
 from ..core import Adapter, InsufficientEvidence, fingerprint
 
 
@@ -76,8 +77,9 @@ def adapter(target, claim, limit=None):
 
     def accepts(case):
         return (claim["configSnapshot"] == config and claim["replayPolicy"] == "NEVER"
-                and case.rules_version == "equals-v1" and case.fixture_ref == "none"
-                and fields(case.inputs) and fields(case.expected))
+                and case.fixture_ref == "none"
+                and (metrics.accepts(case) if case.rules_version == metrics.VERSION else
+                     case.rules_version == "equals-v1" and fields(case.inputs) and fields(case.expected)))
 
     async def run(case, scope, obs):
         credential = os.environ.get(target.credentialRef, "")
@@ -86,7 +88,10 @@ def adapter(target, claim, limit=None):
         headers = {"Authorization": "Bearer " + credential, "Content-Type": "application/json",
                    "Accept-Encoding": "identity", "Idempotency-Key": scope,
                    "X-Trace-Id": claim["traceId"], "X-Attempt-Id": claim["attemptId"]}
-        body = json.dumps(dict(deployment=target.deployment, input=case.inputs)).encode()
+        request = dict(deployment=target.deployment, input=case.inputs)
+        if case.rules_version == metrics.VERSION:
+            request["protocol"] = metrics.VERSION
+        body = json.dumps(request, ensure_ascii=False).encode()
         if limit is not None:
             await limit(target.host, target.credentialRef, claim["traceId"], claim["attemptId"])
         try:
@@ -100,6 +105,8 @@ def adapter(target, claim, limit=None):
             if reply["errorCode"] == "TIMEOUT" and "output" not in reply:
                 raise TimeoutError
             raise InsufficientEvidence
+        if case.rules_version == metrics.VERSION:
+            return metrics.observe(reply, case, scope, obs)
         if not isinstance(reply.get("output"), dict):
             raise InsufficientEvidence
         values = reply["output"]

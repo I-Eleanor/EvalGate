@@ -167,3 +167,7 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 - 版本列表和逐版用例沿用 GET suites 及 suites/{suite}/cases。比较只读同一项目与 suiteKey 下两个版本，浏览器读取全部分页后按大小写敏感的 caseKey 配对。原 JSON POST suites 仍创建一次，重复返回 409。任务协议不变。
 
 [契约](../contracts/browser.yaml) · [操作与验证](DATASETS-16.md)
+
+## 17｜通用评测器与指标契约
+
+JSONL 的 preview 与 import 增加可选 rulesVersion，默认 equals-v1。metrics-v2 两次必须一致，错误的版本返回 400，预览发现非法规则按行提示，发布 422。报告每条断言增加可选 evidenceRef。[输入、签名与断言](../contracts/metrics-v2.md)。

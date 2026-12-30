@@ -213,3 +213,7 @@ Windows、Docker Desktop Linux Server 29.10.2，按 README 使用本机 JDK 21�
 ## 16｜批量发布与历史可追溯性
 
 [测试矩阵和实际命令](DATASETS-16.md) · [原始记录节选](evidence/16) · [远程 CI](https://github.com/I-Eleanor/EvalGate/actions/runs/52537947140)。新增真实 MySQL 失败回滚、竞争写入、逐行校验和 Chrome 三批对账。保留原有任务分母并按最终尝试匹配收件，重启后重新比较全部配对摘要。
+
+## 17｜通用评测器与指标契约
+
+按 [17 实测清单](METRICS-17.md) 和 [签名协议](../contracts/metrics-v2.md) 复验。Chrome 检查指标表、引用、分母和门禁，verify_metrics.py 逐项核对 MySQL、报告和独立收件。旧实验仅离线复算。

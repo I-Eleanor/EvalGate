@@ -52,5 +52,17 @@
     "credentialRef": "EG_TARGET_DEMO",
     "deployment": "correct",
     "timeoutMs": 800
+  },
+  "observed-stable": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "stable",
+    "timeoutMs": 2000
+  },
+  "observed-wrong": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "wrong",
+    "timeoutMs": 2000
   }
 }

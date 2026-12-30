@@ -52,7 +52,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    rulesVersion?: "equals-v1" | "metrics-v2";
+                };
                 header?: never;
                 path: {
                     project: string;
@@ -111,6 +113,7 @@ export interface paths {
         post: {
             parameters: {
                 query: {
+                    rulesVersion?: "equals-v1" | "metrics-v2";
                     suiteKey: string;
                     revision: number;
                     datasetHash: string;
@@ -923,6 +926,7 @@ export interface components {
             rule: string;
             expected: unknown;
             actual: unknown;
+            evidenceRef?: string;
             passed: boolean;
         };
         Attempt: {

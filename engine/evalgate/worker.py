@@ -100,6 +100,10 @@ class Worker:
             result.evidence.update(source="FIXTURE" if ref == "fixture" else "HTTP",
                                    targetRef=ref, fingerprint=data["fingerprint"], traceId=trace,
                                    taskId=data["taskId"], isolationId=data["isolationId"], attemptId=attempt)
+            # Failed v2 observations are unverified. Keep the error code, never persist partial facts.
+            if case.rules_version == "metrics-v2" and result.errorCode:
+                result.evidence.clear()
+                result.assertions.clear()
             payload = json.dumps(asdict(result), separators=(",", ":"), allow_nan=False).encode()
             await self.journal.save(attempt, trace, payload)
             logging.info("saved traceId=%s attemptId=%s durationMs=%d outcome=%s",

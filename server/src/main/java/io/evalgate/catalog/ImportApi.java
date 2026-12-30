@@ -13,20 +13,20 @@ record ImportApi(Catalog catalog, CatalogMapper db, JsonLines lines) {
     record Publication(String id, String datasetHash, boolean created) {}
 
     @PostMapping(value="/preview", consumes="application/x-ndjson")
-    JsonLines.Preview preview(@PathVariable long project, @RequestBody(required=false) byte[] file) {
+    JsonLines.Preview preview(@PathVariable long project, @RequestParam(defaultValue="equals-v1") String rulesVersion, @RequestBody(required=false) byte[] file) {
         if (!Targets.HTTP.equals(Problem.require(db.adapter(project)))) throw Problem.invalid();
-        return lines.parse(file);
+        return lines.parse(file, rulesVersion);
     }
 
     @PostMapping(value="/import", consumes="application/x-ndjson")
     ResponseEntity<?> publish(@PathVariable long project, @RequestParam String suiteKey, @RequestParam int revision,
-                              @RequestParam String datasetHash, @RequestBody(required=false) byte[] file) {
+                              @RequestParam String datasetHash, @RequestParam(defaultValue="equals-v1") String rulesVersion, @RequestBody(required=false) byte[] file) {
         if (!suiteKey.matches(Catalog.KEY) || Json.sensitive(suiteKey) || revision < 1) throw Problem.invalid();
-        var checked = preview(project, file);
+        var checked = preview(project, rulesVersion, file);
         if (!checked.errors().isEmpty()) return ResponseEntity.unprocessableContent().body(checked);
         if (!datasetHash.equals(checked.datasetHash()))
             throw new Problem(409, "PREVIEW_CHANGED", "文件与预览不一致，请重新预览");
-        var suite = new Catalog.Suite(suiteKey, revision, "equals-v1", checked.cases());
+        var suite = new Catalog.Suite(suiteKey, revision, rulesVersion, checked.cases());
         var winner = db.published(project, suiteKey, revision);
         if (winner == null) {
             try {

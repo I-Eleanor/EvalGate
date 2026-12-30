@@ -1,0 +1,35 @@
+{"candidate": "reordered", "taskId": "1", "submitted": "QUEUED", "total": 2, "counts": ["2", "0", "0", "0"], "diff": "未变化", "summaryReads": 7, "attempts": ["第 1 次尝试 #1 · 最终结果"]}
+{"candidate": "alias", "taskId": "2", "submitted": "QUEUED", "total": 2, "counts": ["1", "1", "0", "0"], "diff": "退化", "summaryReads": 7, "attempts": ["第 1 次尝试 #4 · 最终结果"]}
+{"candidate": "timeout", "taskId": "3", "submitted": "QUEUED", "total": 2, "counts": ["1", "0", "1", "0"], "diff": "不可比", "summaryReads": 6, "attempts": ["第 2 次尝试 #7 · 最终结果", "第 1 次尝试 #6 · 历史尝试"]}
+{"execution": "7", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "8", "role": "CANDIDATE", "outcome": "PASS", "replay": 200}
+{"execution": "9", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "10", "role": "CANDIDATE", "outcome": "BUSINESS_FAIL", "replay": 200}
+{"execution": "11", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "12", "role": "CANDIDATE", "outcome": "EXECUTION_ERROR", "replay": 200}
+{"execution": "13", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "14", "role": "CANDIDATE", "outcome": "PASS", "replay": 200}
+{"execution": "15", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "16", "role": "CANDIDATE", "outcome": "EXECUTION_ERROR", "replay": 200}
+{"execution": "17", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "18", "role": "CANDIDATE", "outcome": "EXECUTION_ERROR", "replay": 200}
+{"execution": "19", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "20", "role": "CANDIDATE", "outcome": "EXECUTION_ERROR", "replay": 200}
+{"execution": "21", "role": "BASELINE", "outcome": "PASS", "replay": 200}
+{"execution": "22", "role": "CANDIDATE", "outcome": "EXECUTION_ERROR", "replay": 200}
+{"taskId": "12", "verdict": "BLOCK", "total": 4, "reasons": ["NEW_CRITICAL_FAILURE", "TIMEOUT"]}
+{"taskId": "13", "verdict": "REVIEW", "total": 2, "reasons": ["PERSISTING_CRITICAL_FAILURE"]}
+{"taskId": "14", "verdict": "PASS", "total": 8, "reasons": ["CRITICAL_PASSED"]}
+{"taskId": "15", "verdict": "REVIEW", "total": 4, "reasons": ["NO_CRITICAL_COVERAGE"]}
+{"taskId": "16", "verdict": "PASS", "total": 2, "reasons": ["CRITICAL_PASSED"]}
+{"taskId": "17", "verdict": "REVIEW", "total": 2, "reasons": ["ENVIRONMENT_MISMATCH"]}
+{"taskId": "18", "verdict": "REVIEW", "total": 2, "reasons": ["INSUFFICIENT_EVIDENCE"]}
+{"taskId": "19", "verdict": "REVIEW", "total": 2, "reasons": ["EXECUTION_ERROR"]}
+{"taskId": "20", "verdict": "BLOCK", "total": 2, "reasons": ["NEW_CRITICAL_FAILURE"]}
+{"taskId": "21", "verdict": "REVIEW", "total": 2, "reasons": ["MISSING"]}
+{"task": "22", "revision": 1, "total": 200, "verdict": "PASS", "digest": "630ce9c6cd11c39224c62968de2040666c5f2867f155368d2fa0a41028a0d336"}
+{"task": "23", "revision": 2, "total": 202, "verdict": "REVIEW", "digest": "c6ddaf9668696d7795878955e9d241db0bad5d38d6a0c6a277e006acc9d680ce"}
+{"task": "24", "revision": 1, "total": 200, "verdict": "PASS", "digest": "adaa07eb0371a14754cf89c4d5bbee79aa4c36edf951bacfb25682418a31be9d"}
+{"task": "22", "revision": 1, "total": 200, "verdict": "PASS", "digest": "630ce9c6cd11c39224c62968de2040666c5f2867f155368d2fa0a41028a0d336"}
+{"history": "unchanged", "project": "5", "executions": 602}
+{"project": 5, "mysqlFinalResults": 602, "matchedReceipts": 602, "counts": [{"task": "22", "role": "BASELINE", "count": 100}, {"task": "22", "role": "CANDIDATE", "count": 100}, {"task": "23", "role": "BASELINE", "count": 101}, {"task": "23", "role": "CANDIDATE", "count": 101}, {"task": "24", "role": "BASELINE", "count": 100}, {"task": "24", "role": "CANDIDATE", "count": 100}]}

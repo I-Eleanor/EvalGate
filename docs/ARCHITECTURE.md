@@ -103,3 +103,7 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 ## 16｜导入和版本比较
 
 [工作台](../web/src/Datasets.tsx)仅在 HTTP 项目显示数据集面板。预览和发布发送原文件字节，避免浏览器解码替换坏字符或 JSON.parse 丢失重复字段。[Java 逐行读取](../server/src/main/java/io/evalgate/catalog/JsonLines.java)在事务外检查整批，发布再校验并绑定预览摘要。沿用 [Catalog](../server/src/main/java/io/evalgate/catalog/Catalog.java) 的单事务和只读分页。预览不持久化，浏览器不向本地存储写入文件。比较时检查页总数与版本用例数相等。调度、Worker 和报告继续使用原冻结版本。
+
+## 17｜通用评测器与指标契约
+
+浏览器选择套件协议，Java 预览与发布共用 Metrics 校验。Worker 只向清单内服务传输入与部署，观测端持有独立签名密钥。Java 按本次尝试和目标校验观测、按快照重新计算，QualityGate 继续读取最终尝试的 verified_rules。[协议](../contracts/metrics-v2.md)。

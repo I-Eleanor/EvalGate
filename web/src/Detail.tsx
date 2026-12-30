@@ -174,7 +174,7 @@ function History({ taskId, pair, title, role, id }: {
       {a.assertions?.length ? <table className="rules">
         <thead><tr><th>断言规则</th><th>预期</th><th>实际</th><th>结论</th></tr></thead>
         <tbody>{a.assertions.map((r, i) => <tr key={i} className={r.passed ? '' : 'failed'}>
-          <td>{r.rule}</td><td>{JSON.stringify(r.expected)}</td><td>{JSON.stringify(r.actual)}</td>
+          <td>{r.rule}{r.evidenceRef && <small style={{ display: 'block', overflowWrap: 'anywhere' }}>{r.evidenceRef}</small>}</td><td>{JSON.stringify(r.expected)}</td><td>{JSON.stringify(r.actual)}</td>
           <td>{r.passed ? '通过' : '失败'}</td>
         </tr>)}</tbody>
       </table> : <p>无断言记录</p>}

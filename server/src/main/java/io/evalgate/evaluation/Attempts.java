@@ -1,6 +1,7 @@
 package io.evalgate.evaluation;
 
 import io.evalgate.common.Json;
+import io.evalgate.catalog.Metrics;
 import io.evalgate.catalog.Targets;
 import io.evalgate.common.Problem;
 import io.evalgate.dispatch.Outbox;
@@ -19,6 +20,8 @@ public class Attempts {
     private final Outbox outbox;
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
+    @org.springframework.beans.factory.annotation.Value("${EG_OBSERVER_KEY:}")
+    private String observerKey;
     private final Targets targets;
     private final QualityGate gate;
 
@@ -136,9 +139,11 @@ public class Attempts {
                 r.assertions().stream().allMatch(a -> Boolean.TRUE.equals(a.get("passed")))))) throw Problem.invalid();
         json.snapshot(Map.of("assertions",r.assertions(),"evidence",r.evidence()));
         Map<String,Boolean> verified = null;
+        if (error && (!r.assertions().isEmpty() || !r.evidence().isEmpty())
+                && Metrics.VERSION.equals(snapshot(owner.execution).get("rulesVersion"))) throw Problem.invalid();
         if (!error) {
             try {
-                verified = Evidence.verify(json,targets,snapshot(owner.execution),r);
+                verified = Evidence.verify(json,targets,snapshot(owner.execution),r,observerKey);
             } catch (Problem invalid) {
                 LoggerFactory.getLogger(Attempts.class).warn("attemptId={} code=INVALID_EVIDENCE",id);
                 throw new Problem(422,"INVALID_EVIDENCE","断言或证据与执行快照不符");

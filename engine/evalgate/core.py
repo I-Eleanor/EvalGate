@@ -55,8 +55,8 @@ class Adapter:
     run: Callable[[Scenario, str, Observations], Awaitable[None]]
 
 
-def fingerprint(data: JsonValue) -> str:
-    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+def fingerprint(data: JsonValue, *, utf8=False) -> str:
+    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False, ensure_ascii=not utf8)
     return sha256(encoded.encode()).hexdigest()
 
 
@@ -73,10 +73,11 @@ async def evaluate(execution_id: str, isolation_id: str, case: Scenario,
         elif not adapter.accepts(case):
             error = "UNSUPPORTED_SCENARIO"
         else:
+            utf8 = case.rules_version == "metrics-v2"
             evidence = dict(adapterKey=case.adapter_key, caseKey=case.case_key,
                             version=case.version, fixtureRef=case.fixture_ref,
-                            rulesVersion=case.rules_version, inputHash=fingerprint(case.inputs),
-                            expectedHash=fingerprint(case.expected),
+                            rulesVersion=case.rules_version, inputHash=fingerprint(case.inputs, utf8=utf8),
+                            expectedHash=fingerprint(case.expected, utf8=utf8),
                             fixtureHash=fingerprint(adapter.fixture), facts=observed.facts)
             async with asyncio.timeout(timeout):
                 await adapter.run(case, isolation_id, observed)

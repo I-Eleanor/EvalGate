@@ -11,8 +11,15 @@ x-example: &example
 services:
   eg-primary: *example
   eg-secondary: *example
+  eg-observer:
+    <<: *example
+    volumes: ["./observer.py:/example.py:ro"]
+    environment:
+      EG_TARGET_DEMO: ${EG_TARGET_DEMO:?set EG_TARGET_DEMO}
+      EG_OBSERVER_KEY: ${EG_OBSERVER_KEY:-}
   server:
     environment:
+      EG_OBSERVER_KEY: ${EG_OBSERVER_KEY:-}
       EVALGATE_TARGETS: /targets.json
     volumes: ["./http-targets.json:/targets.json:ro"]
   worker:

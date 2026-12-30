@@ -80,3 +80,7 @@
 沿用 V3。suite_version 的 (project_id, suite_key, revision) 唯一索引决定发布胜者，case_item 的 (suite_version_id, case_key) 约束单版用例。dataset_hash 沿用 Json.hash 对实际保存的 Scenario 列表计算 SHA-256，包含等级、夹具、重放策略。对象键顺序和排版无关，行序参与摘要。复用时还要匹配 rules_version。
 
 [导入入口](../server/src/main/java/io/evalgate/catalog/ImportApi.java)的已有版本查询只用于快速重传。竞争落败须先退出 Catalog.publish 的事务，再读取已提交版本。只有摘要与规则一致才能复用原 ID。插入期间任何错误均回滚，唯一键异常且没有已提交版本时保留原异常。自增 ID 可能有空洞。平台没有修改或删除已发布版本的接口，数据库管理员仍需限制直接写入。任务按 suite_version_id 与 case_item_id 引用快照，不按最大修订号解析。
+
+## 17｜通用评测器与指标契约
+
+沿用 V3。suite_version.rules_version 冻结 metrics-v2，case_item.expected_json 保存指标规范。attempt_result.assertions_json 持久化指标和引用，evidence_json 保存已签名观测，verified_rules 只写 Java 重算的布尔映射。异常的规则列为 SQL NULL。历史行不回填。命令行核验中文先 SET NAMES utf8mb4。

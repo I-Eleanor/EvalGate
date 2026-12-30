@@ -4,7 +4,7 @@
 
 通过受控 HTTP 或固定样本比较 AI 应用的基线与候选版本，核对实际业务结果并追溯证据。智扫通、旅游规划助手是首批隔离测试目标，不是运行依赖。应用代码、模型和密钥均不随仓库分发。
 
-**第三轮** · [v0.3 逐项标准](docs/ROUND3.md) · [源码审计](docs/AUDIT-15.md) · [当前交接](docs/HANDOFF.md)。[16 数据集导入与版本比较](docs/DATASETS-16.md)已接入工作台。后续目标见逐项标准。
+**第三轮** · [v0.3 逐项标准](docs/ROUND3.md) · [源码审计](docs/AUDIT-15.md) · [当前交接](docs/HANDOFF.md)。[16 数据集导入与版本比较](docs/DATASETS-16.md)已接入工作台。[17 签名观测与三类指标](docs/METRICS-17.md)支持脱敏文本、结构校验和整数容差。
 
 **[v0.2 端到端验收与三分钟演示](docs/DELIVERY-14.md) · [从空库复现、升级和清理](docs/REPRODUCE-14.md) · [运行证据](docs/evidence/14) · [交付边界](docs/HANDOFF.md)**
 
@@ -100,10 +100,12 @@ python deploy/smoke.py
 ```powershell
 $env:COMPOSE_PROJECT_NAME = 'eg09' + [guid]::NewGuid().ToString('N')
 $env:EG_TARGET_DEMO = [guid]::NewGuid().ToString('N')
+$env:EG_OBSERVER_KEY = [guid]::NewGuid().ToString('N')
 docker compose -f deploy/compose.yaml -f deploy/http.yaml config -q
 docker compose -f deploy/compose.yaml -f deploy/http.yaml up -d --build
 python deploy/smoke.py
 python deploy/verify_http.py
+python deploy/verify_metrics.py
 ```
 
 脚本自动启动独立 Chrome 上下文，写入 8 批任务并核对目标、队列、MySQL 和幂等回调。只在独占测试栈运行。手动操作时打开[工作台](http://127.0.0.1:5173/)，展开「接入 HTTP 目标」，新建项目，分别选择 stable 和 wrong 并填写不同显示名登记。用例标识 length，输入 `{"cm":100}`，预期 `{"m":1,"exact":true}`。创建用例集，再创建任务。查看证据可见候选 m 实际为 10。其他目标和失败语义见[接入手册](docs/HTTP-09.md)。

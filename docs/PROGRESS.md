@@ -165,3 +165,7 @@ Java 按最终断言配对，终态与 gate-v2 门禁同事务保存。V2 → V3
 [实现提交 81505e5](https://github.com/I-Eleanor/EvalGate/commit/81505e5e7ce0bcd72df28c8cacda606aa99c673b) 与远程 main 核对一致，[Actions 52537947140](https://github.com/I-Eleanor/EvalGate/actions/runs/52537947140) 完整通过，含新增数据集工作台和 602 条收件验证。16 实现已验收。仅交接文档另提交，确认对应 CI 后停在 16，17 待新对话。
 
 交接提交 654c9b8 的 [CI](https://github.com/I-Eleanor/EvalGate/actions/runs/52539528578) 在 409 后提交新修订时超时。修正按钮的可用状态与验收脚本同步检查。另起独立栈，Web 15 项、构建、两轮各 602 条和 20 次连续冲突后发布均通过，已清理。[复验](evidence/16/recheck.txt)。以最新修复提交的完整 push 工作流为最终交接条件。
+
+## 17｜通用评测器和指标契约
+
+基线 71060a5，[16 最终 CI](https://github.com/I-Eleanor/EvalGate/actions/runs/52541465590) 成功。新增 metrics-v2 和三种受信规则，套件版本冻结，签名观测和 Java 重算贯通工作台。Java 24、Python 107+33、Web 16 通过。新协议 BLOCK 与缺证 REVIEW、旧套件复跑、重启摘要、602 条收件、队列中断和门禁矩阵通过。[逐项验收](METRICS-17.md)。本地验收完成，交接以该提交的完整 push 工作流成功为准。

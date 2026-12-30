@@ -9,7 +9,9 @@ type Suite = Schema['Suite']
 const Cases = lazyTable<Row>()
 const Versions = lazyTable<Suite>()
 const severity = (level: Row['severity']) => level === 'CRITICAL' ? '关键' : '普通'
-const show = (value: object) => JSON.stringify(value, Object.keys(value).sort())
+const show = (value: object) => JSON.stringify(value, (_, v) =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v)
 
 export function compareCases(before: Row[], after: Row[]) {
   const index = (rows: Row[]) => new Map(rows.map((row, i) => [row.caseKey, {
@@ -72,10 +74,11 @@ function Diff({ path, versions }: { path: string, versions: Suite[] }) {
 
 function ImportForm({ path, project, select }: { path: string, project: string, select: (key: string) => void }) {
   const client = useQueryClient()
+  const [rulesVersion, setRules] = useState('equals-v1')
   const preview = useMutation({
     mutationFn: async (file: File) => {
       if (file.size > 1048576) throw new Error('文件超过 1 MiB，请缩小后重新选择')
-      const result = await request<Schema['Preview']>(path + '/preview', undefined, file)
+      const result = await request<Schema['Preview']>(path + '/preview?rulesVersion=' + rulesVersion, undefined, file)
       return { ...result, file }
     },
   })
@@ -84,7 +87,7 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
     mutationFn: async (form: FormData) => {
       if (!data?.datasetHash) throw new Error('请先预览')
       const suiteKey = String(form.get('suiteKey')), revision = String(form.get('batchRevision'))
-      const params = new URLSearchParams({ suiteKey, revision, datasetHash: data.datasetHash })
+      const params = new URLSearchParams({ suiteKey, revision, rulesVersion, datasetHash: data.datasetHash })
       const saved = await request<Schema['Publication']>(path + '/import?' + params, undefined, data.file)
       await client.invalidateQueries({ queryKey: ['catalog', project] })
       select(suiteKey)
@@ -95,17 +98,27 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
   return <>
     <div className="row">
       <h3>批量发布</h3>
-      <a href="/dataset.jsonl" download>下载 JSONL 模板</a>
+      {rulesVersion === 'metrics-v2' ? <a href="/metrics.jsonl" download>下载指标模板</a> :
+        <a href="/dataset.jsonl" download>下载 JSONL 模板</a>}
     </div>
-    <p>仅上传脱敏数据。UTF-8，每行一个用例，最多 500 条、1 MiB。输入与预期各含 1–32 个字段，值限 32 位整数或布尔值。标识请使用字母或数字开头，可含 . _ -，最长 64 位。</p>
+    <p>仅上传脱敏数据。UTF-8，每行一个用例，最多 500 条、1 MiB。{rulesVersion === 'metrics-v2'
+      ? '需要签名观测服务。每行 1–8 个指标，支持精确匹配、结构校验、整数绝对容差。文本最多 128 字符。'
+      : '输入与预期各含 1–32 个字段，值限 32 位整数或布尔值。'}标识请使用字母或数字开头，可含 . _ -，最长 64 位。</p>
     <form onSubmit={e => {
       e.preventDefault()
       if (!publish.isPending && data?.datasetHash) publish.mutate(new FormData(e.currentTarget))
     }}>
       <fieldset disabled={publish.isPending || preview.isPending} onChange={() => publish.reset()}>
+        <label>评测协议<select value={rulesVersion} onChange={e => {
+          preview.reset()
+          setRules(e.target.value)
+        }}>
+          <option value="equals-v1">equals-v1 · 标量相等</option>
+          <option value="metrics-v2">metrics-v2 · 签名指标</option>
+        </select></label>
         <label>数据集标识<input name="suiteKey" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}" placeholder="如 unit-check"/></label>
         <label>发布修订号<input name="batchRevision" type="number" min="1" max="2147483647" required defaultValue="1"/></label>
-        <label>选择文件预览<input type="file" accept=".jsonl,.ndjson" onChange={e => {
+        <label>选择文件预览<input key={rulesVersion} type="file" accept=".jsonl,.ndjson" onChange={e => {
           const file = e.target.files?.[0]
           if (file) preview.mutate(file)
           else preview.reset()

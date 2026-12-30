@@ -1,0 +1,30 @@
+[java]
+IMPORT race {200=5, 201=1, 409=6} versions=1 cases=100
+IMPORT rejected lines 2..18; malformed UTF-8 line 2; no raw invalid content echoed
+IMPORT size 1048576 accepted 1048577 rejected; 500 accepted 501 rejected; replay=200 conflict=409
+IMPORT fault at 251 after 250 inserts: versions=0 cases=0 retry=251
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 31.54 s -- in io.evalgate.evaluation.ApiTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in io.evalgate.evaluation.QualityGateTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.145 s -- in io.evalgate.HealthTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[tests]
+107 passed in 4.79s
+33 passed in 0.32s
+29 reports, 16 HTTP and 26 app receipts matched
+10 gate reports match the session 12 matrix
+upgrade, pagination and six cleanup summaries checked
+      Tests  16 passed (16)
+✓ built in 881ms
+[queue]
+broker resume to observed terminal ms 27 22032
+broker resume to observed terminal ms 28 22125
+interrupt saved 871
+worker resume to observed terminal ms 29 9735
+saved 29 ['REPORTED', 'REPORTED']
+interrupt committed 874
+worker resume to observed terminal ms 30 6781
+committed 30 ['REPORTED', 'REPORTED']
+interrupt executing 877
+worker resume to observed terminal ms 31 68719
+executing 31 ['EXPIRED', 'REPORTED', 'REPORTED']

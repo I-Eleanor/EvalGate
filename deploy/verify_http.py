@@ -15,7 +15,7 @@ marker = os.environ.get("EG_TARGET_DEMO", os.getenv("EG_TARGET_APPS", "")).encod
 def checked(*args):
     data = subprocess.check_output(lab + list(args))
     markers = [marker, b"response-private-marker"] + [
-        os.environ[k].encode() for k in ("WORKER_TOKEN", "DB_PASSWORD", "DB_ROOT_PASSWORD", "MQ_PASSWORD")
+        os.environ[k].encode() for k in ("EG_OBSERVER_KEY", "WORKER_TOKEN", "DB_PASSWORD", "DB_ROOT_PASSWORD", "MQ_PASSWORD")
         if os.getenv(k)]
     assert all(value and value not in data for value in markers), "credential canary exposed"
     return data
@@ -53,7 +53,7 @@ asyncio.run(check())
         message, trace, encoded = line.split()
         body = bytes.fromhex(encoded.decode())
         assert all(os.environ[k].encode() not in body for k in
-                   ("WORKER_TOKEN", "DB_PASSWORD", "DB_ROOT_PASSWORD", "MQ_PASSWORD") if os.getenv(k))
+                   ("EG_OBSERVER_KEY", "WORKER_TOKEN", "DB_PASSWORD", "DB_ROOT_PASSWORD", "MQ_PASSWORD") if os.getenv(k))
         assert marker not in body and b"response-private-marker" not in body
         output.append(message+b" "+trace)
     return b"\n".join(output)

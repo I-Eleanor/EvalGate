@@ -1,0 +1,2 @@
+{"caseKey":"conversion","severity":"CRITICAL","input":{"cm":100,"label":"样本 A"},"expected":{"labelCheck":{"op":"exact-v1","field":"description","value":"1 米"},"formatCheck":{"op":"shape-v1","field":"reading","value":{"unit":"text","m":"integer"}},"distance":{"op":"near-v1","field":"m","value":2,"tolerance":1}}}
+{"caseKey":"wrongType","severity":"NORMAL","input":{"cm":300},"expected":{"formatCheck":{"op":"shape-v1","field":"reading","value":{"unit":"text","m":"boolean"}}}}

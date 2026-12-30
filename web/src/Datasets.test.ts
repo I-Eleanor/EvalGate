@@ -6,6 +6,13 @@ const a: Schema['Scenario'] = {
   caseKey: 'A', input: { cm: 100 }, expected: { m: 1, exact: true },
   severity: 'NORMAL', fixtureRef: 'none', replayPolicy: 'NEVER',
 }
+test('nested shape changes are visible and map order is irrelevant', () => {
+  const row = (value: object) => ({ ...a, expected: { format: { op: 'shape-v1', field: 'reading', value } } })
+  const before = [row({ unit: 'text', m: 'integer' })]
+  expect(compareCases(before, [row({ m: 'integer', unit: 'text' })])).toEqual([])
+  expect(compareCases(before, [row({ m: 'boolean', unit: 'text' })])[0].detail).toContain('boolean')
+})
+
 const b = { ...a, caseKey: 'a' }
 
 afterEach(() => vi.unstubAllGlobals())

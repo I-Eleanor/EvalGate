@@ -1,6 +1,12 @@
 package io.evalgate.evaluation;
 
 import io.evalgate.catalog.Targets;
+import io.evalgate.catalog.Metrics;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import io.evalgate.common.Json;
 import io.evalgate.common.Problem;
 import java.util.*;
@@ -10,7 +16,18 @@ final class Evidence {
         if (!valid) throw Problem.invalid();
     }
 
-    static Map<String,Boolean> verify(Json json, Targets targets, Map<String,Object> snapshot, AttemptApi.Result result) {
+    private static boolean signature(String key, String payload, Object proof) {
+        if (!(proof instanceof String hex) || !hex.matches("[0-9a-f]{64}")) return false;
+        try {
+            var mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return MessageDigest.isEqual(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)), HexFormat.of().parseHex(hex));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static Map<String,Boolean> verify(Json json, Targets targets, Map<String,Object> snapshot, AttemptApi.Result result, String observerKey) {
         var evidence = result.evidence();
         var identity = Set.of("adapterKey","caseKey","version","fixtureRef","rulesVersion","targetRef",
                 "traceId","taskId","attemptId","fingerprint","isolationId");
@@ -33,10 +50,38 @@ final class Evidence {
             allowed.addAll(List.of("source","facts","inputHash","expectedHash","fixtureHash"));
             require(evidence.keySet().equals(allowed));
             require("HTTP".equals(evidence.get("source")) && json.hash(config).equals(evidence.get("fixtureHash")));
-            require(facts.keySet().equals(Set.of("deployment","receipt","status")));
             require(config.get("deployment").equals(facts.get("deployment")) && Integer.valueOf(200).equals(facts.get("status")));
             require(snapshot.get("isolationId").equals(facts.get("receipt")));
             rules = json.mapper().convertValue(snapshot.get("expected"),new tools.jackson.core.type.TypeReference<>() {});
+            if (Metrics.VERSION.equals(snapshot.get("rulesVersion"))) {
+                require(facts.keySet().equals(Set.of("deployment","receipt","status","output","proof")));
+                Metrics.data(facts.get("output"));
+                var output = (Map<?,?>)facts.get("output");
+                require(json.encode(output).getBytes(StandardCharsets.UTF_8).length <= 4096);
+                require(observerKey.matches("[A-Za-z0-9_-]{32,128}"));
+                var signed = List.of(Metrics.VERSION, facts.get("deployment"),facts.get("receipt"),
+                        snapshot.get("attemptId"),evidence.get("inputHash"),output);
+                require(signature(observerKey, json.encode(signed), facts.get("proof")));
+                var verified = new TreeMap<String,Boolean>();
+                var remaining = new HashMap<>(rules);
+                for (var a : result.assertions()) {
+                    require(a.get("rule") instanceof String);
+                    var id = (String)a.get("rule");
+                    var rule = (Map<?,?>) remaining.remove(id);
+                    require(rule != null);
+                    var field = rule.get("field");
+                    var actual = output.get(field);
+                    require(actual != null);
+                    boolean passed = Metrics.matches(rule,actual);
+                    require(a.equals(Map.of("rule",id,"expected",rule,"actual",actual,"passed",passed,
+                            "evidenceRef",facts.get("receipt") + "#/output/" + field)));
+                    verified.put(id,passed);
+                }
+                require(remaining.isEmpty());
+                return verified;
+            }
+            require("equals-v1".equals(snapshot.get("rulesVersion")));
+            require(facts.keySet().equals(Set.of("deployment","receipt","status")));
         } else {
             var fixture = targets.fixture(key);
             var sample = fixture.cases().get(snapshot.get("caseKey"));

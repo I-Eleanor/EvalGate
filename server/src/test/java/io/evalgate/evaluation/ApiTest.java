@@ -113,6 +113,26 @@ class ApiTest extends MysqlTest {
         }
 
         @Test
+        void metricProtocol() throws Exception {
+            String path = root + "/preview?rulesVersion=";
+            String valid = row.replace("{\"m\":1,\"exact\":true}",
+                    "{\"delta\":{\"op\":\"near-v1\",\"field\":\"m\",\"value\":-2147483648,\"tolerance\":2147483647}}");
+            expect(400, upload(path+"metrics-v3",valid.getBytes()));
+            assertEquals(1,preview(valid).get("errors").size());
+            var accepted = expect(200,upload(path+"metrics-v2",valid.getBytes()));
+            assertEquals(1,accepted.get("cases").size());
+            for (String bad : List.of(valid.replace("near-v1","near-v3"),valid.replace("near-v1","script"),
+                    valid.replace(":2147483647",":2147483648"),valid.replace(":2147483647",":-1"),
+                    valid.replace(":2147483647",":true"),valid.replace(":100",":1.0"),
+                    valid.replace("delta","passed"),valid.replace("cm","script"),
+                    valid.replace(":100",":\"Bearer hidden\""),valid.replace(":100",":\""+"a".repeat(129)+"\""))) {
+                assertEquals(1,expect(200,upload(path+"metrics-v2",bad.getBytes())).get("errors").size());
+                expect(422,upload(publish(accepted.get("datasetHash").asString())+"&rulesVersion=metrics-v2",bad.getBytes()));
+            }
+            assertTrue(get(root).get("items").isEmpty());
+        }
+
+        @Test
         void strictLinesAndRedaction() throws Exception {
             String bad = row + row + "\n{private-marker\n" + row.replace("100","2147483648")
                     + row.replace("cm","api_key_value") + row.replace("100","false,\"cm\":1")
@@ -339,6 +359,68 @@ class ApiTest extends MysqlTest {
         e.put("inputHash",json.hash(s.get("inputs")));
         e.put("expectedHash",json.hash(s.get("expected")));
         return e;
+    }
+
+    static final String witnessKey = UUID.randomUUID().toString();
+
+    @org.springframework.test.context.DynamicPropertySource
+    static void witness(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("EG_OBSERVER_KEY", () -> witnessKey);
+    }
+
+    @Test
+    void signedMetricsRejectForgedPass() throws Exception {
+        project = "/projects/"+create("/projects",json.encode(Map.of("name","metrics","code","metrics","adapterKey","http-v1")));
+        var config = get("/projects/targets").get("observed-stable");
+        String v = json.encode(Map.of("label","first","targetRef","observed-stable","configSnapshot",config));
+        baseline = create(project+"/versions",v);
+        candidate = create(project+"/versions",v.replace("first","second"));
+        var spec = Map.of("op","near-v1","field","m","value",Integer.MIN_VALUE,"tolerance",Integer.MAX_VALUE);
+        String data = dataset(CASE.replace("\"steps\":[\"a\",\"b\"]","\"cm\":1")
+                .replace("{\"count\":2}",json.encode(Map.of("distance",spec))).replace("empty","none"))
+                .replace("r1","metrics-v2");
+        suite = create(project+"/suites",data);
+        long task = expect(202,request(project+"/tasks",body(1),"signed")).get("taskId").asLong();
+        long unit = sql.queryForList("SELECT id FROM execution WHERE task_id=?",Long.class,task).getFirst();
+        var s = attempts.claim(unit,claim(unit,1,"one"));
+        long id = Long.parseLong(s.get("attemptId").toString());
+        var e = evidence(s);
+        e.put("expectedHash",json.hash(Map.of("distance",spec)));
+        e.put("source","HTTP");
+        e.put("fixtureHash",json.hash(mapper.convertValue(config,Map.class)));
+        var receipt = s.get("isolationId");
+        var output = new HashMap<>(Map.of("m",Integer.MAX_VALUE));
+        var facts = new HashMap<String,Object>(Map.of("receipt",receipt,"deployment","stable","status",200,"output",output));
+        e.put("facts",facts);
+        var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(witnessKey.getBytes(),"HmacSHA256"));
+        var signed = json.encode(List.of("metrics-v2","stable",receipt,s.get("attemptId"),e.get("inputHash"),output));
+        String proof = HexFormat.of().formatHex(mac.doFinal(signed.getBytes()));
+        var metric = new HashMap<String,Object>(Map.of("rule","distance","expected",spec,"actual",Integer.MAX_VALUE,
+                "passed",true,"evidenceRef",receipt+"#/output/m"));
+        var pass = new AttemptApi.Result(unit,"PASS",List.of(metric),e,1L,null,null);
+        var fail = new AttemptApi.Result(unit,"BUSINESS_FAIL",List.of(metric),e,1L,null,null);
+        var unverified = new AttemptApi.Result(unit,"EXECUTION_ERROR",List.of(metric),e,1L,"TIMEOUT",null);
+        assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",unverified));
+        facts.put("proof",proof);
+        assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",pass));
+        metric.put("actual",Integer.MIN_VALUE);
+        output.put("m",Integer.MIN_VALUE);
+        assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",pass));
+        output.put("m",Integer.MAX_VALUE);
+        metric.put("actual",Integer.MAX_VALUE);
+        metric.put("passed",false);
+        for (var key : List.of("proof","output","receipt")) {
+            var removed = facts.remove(key);
+            assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",fail));
+            facts.put(key,removed);
+        }
+        var ref = metric.put("evidenceRef","another#/output/m");
+        assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",fail));
+        metric.put("evidenceRef",ref);
+        assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM attempt_result WHERE attempt_id=?",Integer.class,id));
+        assertTrue(attempts.report(id,"one",fail));
+        assertFalse(attempts.report(id,"one",fail));
     }
 
     @Test

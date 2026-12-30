@@ -14,6 +14,7 @@ paths:
     post:
       parameters:
         - { name: project, in: path, required: true, schema: { type: string } }
+        - &rulesVersion { name: rulesVersion, in: query, schema: { type: string, enum: [equals-v1, metrics-v2], default: equals-v1 } }
       requestBody: &jsonl
         required: true
         description: UTF-8 JSONL up to 1 MiB, 1–500 rows of caseKey, severity, input and expected (http-v1)
@@ -28,6 +29,7 @@ paths:
     post:
       parameters:
         - { name: project, in: path, required: true, schema: { type: string } }
+        - *rulesVersion
         - { name: suiteKey, in: query, required: true, schema: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' } }
         - { name: revision, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 2147483647 } }
         - { name: datasetHash, in: query, required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
@@ -332,6 +334,7 @@ components:
         rule: { type: string }
         expected: {}
         actual: {}
+        evidenceRef: { type: string }
         passed: { type: boolean }
     Attempt:
       type: object
