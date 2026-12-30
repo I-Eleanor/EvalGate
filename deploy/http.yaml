@@ -11,9 +11,19 @@ x-example: &example
 services:
   eg-primary: *example
   eg-secondary: *example
+  eg-agent:
+    <<: *example
+    environment: {}
+    command: ["python", "-u", "/lab.py", "agent"]
+    volumes: ["./reservations.py:/lab.py:ro"]
+  eg-booking:
+    <<: *example
+    environment: {}
+    command: ["python", "-u", "/lab.py", "booking"]
+    volumes: ["./reservations.py:/lab.py:ro", "booking:/tmp"]
   eg-observer:
     <<: *example
-    volumes: ["./observer.py:/example.py:ro"]
+    volumes: ["./observer.py:/example.py:ro", "booking:/ledger:ro"]
     environment:
       EG_TARGET_DEMO: ${EG_TARGET_DEMO:?set EG_TARGET_DEMO}
       EG_OBSERVER_KEY: ${EG_OBSERVER_KEY:-}
@@ -27,3 +37,6 @@ services:
       EVALGATE_TARGETS: /targets.json
       EG_TARGET_DEMO: ${EG_TARGET_DEMO:?set EG_TARGET_DEMO}
     volumes: ["./http-targets.json:/targets.json:ro"]
+
+volumes:
+  booking:

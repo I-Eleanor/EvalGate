@@ -136,3 +136,7 @@ article { border: 1px solid #dae3e8; border-radius: 10px; padding: 16px; margin-
   .datasets .ant-table-wrapper { overflow-x: auto; }
   .datasets table { min-width: 490px; }
 }
+
+.trajectory { overflow-wrap: anywhere; padding: 18px; margin: 16px 0; }
+.trajectory .rules th { width: 33%; }
+.history li { overflow-wrap: anywhere; margin-bottom: 6px; }

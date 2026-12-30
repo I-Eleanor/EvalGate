@@ -47,7 +47,16 @@ record TaskApi(TaskService tasks, Queries queries, Catalog catalog, Json json) {
         if (!"FINISHED".equals(task.get("status")) && !"TIMED_OUT".equals(task.get("status")))
             throw new Problem(409, "REPORT_NOT_READY", "任务尚未结束");
         var pairs = queries.pairs(id, w);
-        pairs.forEach(row -> json.decode(row, "gate"));
+        pairs.forEach(row -> {
+            json.decode(row, "gate");
+            if (io.evalgate.catalog.Trajectory.VERSION.equals(row.remove("reportProtocol"))) {
+                json.decode(row,"baselineMetrics","candidateMetrics");
+                row.put("trajectory",true);
+            } else {
+                row.remove("baselineMetrics");
+                row.remove("candidateMetrics");
+            }
+        });
         return new Report(task, w.page(pairs, row -> row.get("baselineExecutionId").toString()));
     }
 

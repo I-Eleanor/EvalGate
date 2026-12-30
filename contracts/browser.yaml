@@ -14,7 +14,7 @@ paths:
     post:
       parameters:
         - { name: project, in: path, required: true, schema: { type: string } }
-        - &rulesVersion { name: rulesVersion, in: query, schema: { type: string, enum: [equals-v1, metrics-v2], default: equals-v1 } }
+        - &rulesVersion { name: rulesVersion, in: query, schema: { type: string, enum: [equals-v1, metrics-v2, trajectory-v1], default: equals-v1 } }
       requestBody: &jsonl
         required: true
         description: UTF-8 JSONL up to 1 MiB, 1–500 rows of caseKey, severity, input and expected (http-v1)
@@ -307,6 +307,9 @@ components:
         caseKey: { type: string }
         severity: { $ref: '#/components/schemas/Severity' }
         repeatNo: { type: integer }
+        trajectory: { type: boolean }
+        baselineMetrics: { type: [object, 'null'], additionalProperties: { type: boolean } }
+        candidateMetrics: { type: [object, 'null'], additionalProperties: { type: boolean } }
         baselineState: { $ref: '#/components/schemas/State' }
         candidateState: { $ref: '#/components/schemas/State' }
         gate:

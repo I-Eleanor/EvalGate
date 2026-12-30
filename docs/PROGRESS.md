@@ -169,3 +169,7 @@ Java 按最终断言配对，终态与 gate-v2 门禁同事务保存。V2 → V3
 ## 17｜通用评测器和指标契约
 
 基线 71060a5，[16 最终 CI](https://github.com/I-Eleanor/EvalGate/actions/runs/52541465590) 成功。新增 metrics-v2 和三种受信规则，套件版本冻结，签名观测和 Java 重算贯通工作台。Java 24、Python 107+33、Web 16 通过。新协议 BLOCK 与缺证 REVIEW、旧套件复跑、重启摘要、602 条收件、队列中断和门禁矩阵通过。[逐项验收](METRICS-17.md)。本地验收完成，交接以该提交的完整 push 工作流成功为准。
+
+## 18｜Agent 轨迹评测
+
+从 4a6828a 接手，[17 CI](https://github.com/I-Eleanor/EvalGate/actions/runs/52660358958) 已通过。完成 trajectory-v1、独立工具与预约账本、签名重算、工作台逐步证据和六项分母。任务 33 核验 114/120，另 6 项缺证，符合预设。Java 26、Python 125+33、Web 17、602 条收件、历史摘要、门禁、队列与签名指标回归通过。[验收记录](TRAJECTORY-18.md)。最终交接以本提交 push CI 全部成功并核对 SHA 为准，19 待新对话。

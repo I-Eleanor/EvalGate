@@ -217,3 +217,7 @@ Windows、Docker Desktop Linux Server 29.10.2，按 README 使用本机 JDK 21�
 ## 17｜通用评测器与指标契约
 
 按 [17 实测清单](METRICS-17.md) 和 [签名协议](../contracts/metrics-v2.md) 复验。Chrome 检查指标表、引用、分母和门禁，verify_metrics.py 逐项核对 MySQL、报告和独立收件。旧实验仅离线复算。
+
+## 18｜Agent 轨迹评测
+
+按[验收记录](TRAJECTORY-18.md)复跑。新增 python deploy/verify_trajectory.py，逐执行联查 Chrome、报告、MySQL、签名和工具账本。缺证时仅在任务结束后独立对账，禁止反填原报告。历史实验仅离线复算。

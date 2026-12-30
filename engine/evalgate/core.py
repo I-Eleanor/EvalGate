@@ -73,7 +73,7 @@ async def evaluate(execution_id: str, isolation_id: str, case: Scenario,
         elif not adapter.accepts(case):
             error = "UNSUPPORTED_SCENARIO"
         else:
-            utf8 = case.rules_version == "metrics-v2"
+            utf8 = case.rules_version in ("metrics-v2", "trajectory-v1")
             evidence = dict(adapterKey=case.adapter_key, caseKey=case.case_key,
                             version=case.version, fixtureRef=case.fixture_ref,
                             rulesVersion=case.rules_version, inputHash=fingerprint(case.inputs, utf8=utf8),

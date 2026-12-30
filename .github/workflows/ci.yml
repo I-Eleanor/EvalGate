@@ -79,6 +79,8 @@ jobs:
         run: python deploy/verify_dataset.py
       - name: Verify signed metrics across Chrome, Worker, reports and MySQL
         run: python deploy/verify_metrics.py
+      - name: Verify trajectory steps and decisions against the independent booking ledger
+        run: python deploy/verify_trajectory.py
       - name: Run fixed samples through the queue
         run: python deploy/queue_smoke.py --interrupt-broker --crash
       - name: Container logs

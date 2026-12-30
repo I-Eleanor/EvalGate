@@ -107,3 +107,7 @@ Java 各包按需要设 HTTP 入口、应用服务、领域规则、持久化适
 ## 17｜通用评测器与指标契约
 
 浏览器选择套件协议，Java 预览与发布共用 Metrics 校验。Worker 只向清单内服务传输入与部署，观测端持有独立签名密钥。Java 按本次尝试和目标校验观测、按快照重新计算，QualityGate 继续读取最终尝试的 verified_rules。[协议](../contracts/metrics-v2.md)。
+
+## 18｜Agent 轨迹评测
+
+trajectory-v1 把工具名映射到业务目标，按前置依赖检查调用。外部观测器从独立工具服务的只读账本取得步骤和提交行。模拟决策服务无法挂载账本或读取签名密钥。Worker 生成断言，Java 验签后独立重算，QualityGate 仍只读取最终尝试。见[数据流和工作台](TRAJECTORY-18.md)。

@@ -171,3 +171,7 @@ Compose 注入独立的 WORKER_TOKEN。每个请求带 Authorization（Bearer �
 ## 17｜通用评测器与指标契约
 
 JSONL 的 preview 与 import 增加可选 rulesVersion，默认 equals-v1。metrics-v2 两次必须一致，错误的版本返回 400，预览发现非法规则按行提示，发布 422。报告每条断言增加可选 evidenceRef。[输入、签名与断言](../contracts/metrics-v2.md)。
+
+## 18｜Agent 轨迹评测
+
+JSONL 预览及发布支持 rulesVersion=trajectory-v1。数据规范、HTTP 签名和步骤引用见[协议](../contracts/trajectory-v1.md)。GET /api/v1/tasks/{id}/report 的轨迹配对新增 trajectory=true、baselineMetrics 和 candidateMetrics。后两者取最终已核验规则，缺证为 null 或缺省。工作台取完所有分页后按侧和指标统计，筛选不改变分母。旧套件不返回这三个字段。尝试详情沿用原接口。

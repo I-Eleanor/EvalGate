@@ -1,0 +1,29 @@
+{"candidate": "reordered", "taskId": "2", "submitted": "RUNNING", "total": 2, "counts": ["2", "0", "0", "0"], "diff": "未变化", "summaryReads": 5, "attempts": ["第 1 次尝试 #22 · 最终结果"]}
+{"rule": "cross_day_duplicates", "wanted": "[]", "actual": "[{\"id\":\"poi-1\",\"days\":[1,2]}]", "facts": {"stage": "checked", "visits": {"poi-1": [1, 2], "poi-2": [1]}, "dayCount": 2}}
+{"candidate": "alias", "taskId": "3", "submitted": "QUEUED", "total": 2, "counts": ["1", "1", "0", "0"], "diff": "退化", "summaryReads": 7, "attempts": ["第 1 次尝试 #24 · 最终结果"]}
+{"candidate": "timeout", "taskId": "4", "submitted": "QUEUED", "total": 2, "counts": ["1", "0", "1", "0"], "diff": "不可比", "summaryReads": 7, "attempts": ["第 2 次尝试 #27 · 最终结果", "第 1 次尝试 #26 · 历史尝试"]}
+{"httpTasks": ["5", "6", "7", "8", "9", "10", "11", "12"], "receipts": 16}
+{"taskId": "13", "verdict": "BLOCK", "reasons": ["NEW_CRITICAL_FAILURE", "TIMEOUT"], "total": 4}
+{"taskId": "14", "verdict": "REVIEW", "reasons": ["PERSISTING_CRITICAL_FAILURE"], "total": 2}
+{"taskId": "15", "verdict": "PASS", "reasons": ["CRITICAL_PASSED"], "total": 8}
+{"taskId": "16", "verdict": "REVIEW", "reasons": ["NO_CRITICAL_COVERAGE"], "total": 4}
+{"taskId": "17", "verdict": "PASS", "reasons": ["CRITICAL_PASSED"], "total": 2}
+{"taskId": "18", "verdict": "REVIEW", "reasons": ["ENVIRONMENT_MISMATCH"], "total": 2}
+{"taskId": "19", "verdict": "REVIEW", "reasons": ["INSUFFICIENT_EVIDENCE"], "total": 2}
+{"taskId": "20", "verdict": "REVIEW", "reasons": ["EXECUTION_ERROR"], "total": 2}
+{"taskId": "21", "verdict": "BLOCK", "reasons": ["NEW_CRITICAL_FAILURE"], "total": 2}
+{"taskId": "22", "verdict": "REVIEW", "reasons": ["MISSING"], "total": 2}
+{"task": "23", "revision": 1, "verdict": "PASS", "pairs": 100, "preRestart": "5145eaac8b08b8d1b6100fbb5139ac4b60b03bbb41d595781ca0663397a0ca9e", "postRestart": "5145eaac8b08b8d1b6100fbb5139ac4b60b03bbb41d595781ca0663397a0ca9e"}
+{"task": "24", "revision": 2, "verdict": "REVIEW", "pairs": 101, "preRestart": "aa458eca5b81d619a6b58489a92c0bc56a4f0133b15439860ee8d57490030301", "postRestart": "aa458eca5b81d619a6b58489a92c0bc56a4f0133b15439860ee8d57490030301"}
+{"task": "25", "revision": 1, "verdict": "PASS", "pairs": 100, "preRestart": "67483b7137981d1bed75e2300b8ba0fcb5f57b3ebe69326a97afc156f0ad4513", "postRestart": "67483b7137981d1bed75e2300b8ba0fcb5f57b3ebe69326a97afc156f0ad4513"}
+{"project": 6, "mysqlFinalResults": 602, "matchedReceipts": 602, "counts": [{"task": "23", "role": "BASELINE", "count": 100}, {"task": "23", "role": "CANDIDATE", "count": 100}, {"task": "24", "role": "BASELINE", "count": 101}, {"task": "24", "role": "CANDIDATE", "count": 101}, {"task": "25", "role": "BASELINE", "count": 100}, {"task": "25", "role": "CANDIDATE", "count": 100}]}
+{"task": 26, "attempt": "675", "case": "conversion", "role": "BASELINE", "outcome": "PASS", "verdict": "BLOCK", "verified": {"distance": true, "labelCheck": true, "formatCheck": true}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 26, "attempt": "677", "case": "conversion", "role": "CANDIDATE", "outcome": "BUSINESS_FAIL", "verdict": "BLOCK", "verified": {"distance": false, "labelCheck": false, "formatCheck": true}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 26, "attempt": "676", "case": "wrongType", "role": "BASELINE", "outcome": "BUSINESS_FAIL", "verdict": "BLOCK", "verified": {"formatCheck": false}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 26, "attempt": "678", "case": "wrongType", "role": "CANDIDATE", "outcome": "BUSINESS_FAIL", "verdict": "BLOCK", "verified": {"formatCheck": false}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 27, "unsignedRejected": 4, "verdict": "REVIEW"}
+{"task": 34, "attempt": "715", "case": "conversion", "role": "BASELINE", "outcome": "PASS", "verdict": "BLOCK", "verified": {"distance": true, "labelCheck": true, "formatCheck": true}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 34, "attempt": "717", "case": "conversion", "role": "CANDIDATE", "outcome": "BUSINESS_FAIL", "verdict": "BLOCK", "verified": {"distance": false, "labelCheck": false, "formatCheck": true}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 34, "attempt": "716", "case": "wrongType", "role": "BASELINE", "outcome": "BUSINESS_FAIL", "verdict": "BLOCK", "verified": {"formatCheck": false}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 34, "attempt": "718", "case": "wrongType", "role": "CANDIDATE", "outcome": "BUSINESS_FAIL", "verdict": "BLOCK", "verified": {"formatCheck": false}, "matchedReceipt": true, "datasetHash": "effe031426c1c751df7dd9f7459739e7ee5a188e7e8ce8a712e37bb49ce1574b"}
+{"task": 35, "unsignedRejected": 4, "verdict": "REVIEW"}

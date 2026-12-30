@@ -53,7 +53,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: {
-                    rulesVersion?: "equals-v1" | "metrics-v2";
+                    rulesVersion?: "equals-v1" | "metrics-v2" | "trajectory-v1";
                 };
                 header?: never;
                 path: {
@@ -113,7 +113,7 @@ export interface paths {
         post: {
             parameters: {
                 query: {
-                    rulesVersion?: "equals-v1" | "metrics-v2";
+                    rulesVersion?: "equals-v1" | "metrics-v2" | "trajectory-v1";
                     suiteKey: string;
                     revision: number;
                     datasetHash: string;
@@ -906,6 +906,13 @@ export interface components {
             caseKey: string;
             severity: components["schemas"]["Severity"];
             repeatNo: number;
+            trajectory?: boolean;
+            baselineMetrics?: {
+                [key: string]: boolean;
+            } | null;
+            candidateMetrics?: {
+                [key: string]: boolean;
+            } | null;
             baselineState: components["schemas"]["State"];
             candidateState: components["schemas"]["State"];
             gate: components["schemas"]["GateDetail"] | null;

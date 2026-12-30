@@ -89,6 +89,11 @@ public class Targets {
     public void validate(String key, String rules, Catalog.Scenario c) {
         if (HTTP.equals(key)) {
             if (!c.fixtureRef().equals("none")) throw Problem.invalid();
+            if (Trajectory.VERSION.equals(rules)) {
+                if (Json.sensitive(c.caseKey())) throw Problem.invalid();
+                Trajectory.validate(c.input(),c.expected());
+                return;
+            }
             if (Metrics.VERSION.equals(rules)) {
                 if (Json.sensitive(c.caseKey())) throw Problem.invalid();
                 Metrics.validate(c.input(),c.expected());

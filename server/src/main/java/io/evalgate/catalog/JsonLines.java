@@ -26,8 +26,9 @@ record JsonLines(Json json) {
     record Preview(List<Scenario> cases, List<Issue> errors, String datasetHash) {}
 
     Preview parse(byte[] file, String rulesVersion) {
+        boolean trajectory = Trajectory.VERSION.equals(rulesVersion);
         boolean metrics = Metrics.VERSION.equals(rulesVersion);
-        if (!metrics && !"equals-v1".equals(rulesVersion)) throw Problem.invalid();
+        if (!trajectory && !metrics && !"equals-v1".equals(rulesVersion)) throw Problem.invalid();
         var cases = new ArrayList<Scenario>();
         var errors = new ArrayList<Issue>();
         var seen = new HashMap<String,Integer>();
@@ -46,7 +47,7 @@ record JsonLines(Json json) {
                         .decode(ByteBuffer.wrap(file, start, end - start)).toString();
                 if (line == 1 && text.startsWith("\uFEFF")) text = text.substring(1);
                 if (text.isBlank()) throw invalid("空行，请删除或填写用例");
-                Scenario row = scenario(STRICT.readTree(text), metrics);
+                Scenario row = scenario(STRICT.readTree(text), metrics, trajectory);
                 Integer first = seen.putIfAbsent(row.caseKey(), line);
                 if (first != null) throw invalid("caseKey 与第 " + first + " 行重复");
                 cases.add(row);
@@ -63,7 +64,7 @@ record JsonLines(Json json) {
                 : new Preview(List.of(), errors, null);
     }
 
-    private static Scenario scenario(JsonNode row, boolean metrics) {
+    private static Scenario scenario(JsonNode row, boolean metrics, boolean trajectory) {
         if (!row.isObject() || row.size() != 4 || !row.has("caseKey") || !row.has("severity")
                 || !row.has("input") || !row.has("expected"))
             throw invalid("每行只含 caseKey、severity、input 和 expected");
@@ -73,13 +74,15 @@ record JsonLines(Json json) {
         var severity = row.get("severity");
         if (!severity.isString() || !severity.asString().matches("CRITICAL|NORMAL"))
             throw invalid("severity 只能为 CRITICAL 或 NORMAL");
-        if (metrics) {
+        if (metrics || trajectory) {
             if (!row.get("input").isObject() || !row.get("expected").isObject()) throw invalid("输入与指标应为对象");
             Map<String,Object> input = STRICT.convertValue(row.get("input"), new TypeReference<>() {});
             Map<String,Object> rules = STRICT.convertValue(row.get("expected"), new TypeReference<>() {});
             try {
-                Metrics.validate(input, rules);
+                if (trajectory) Trajectory.validate(input, rules);
+                else Metrics.validate(input, rules);
             } catch (Problem ex) {
+                if (trajectory) throw invalid("请检查目标、工具唯一性、参数、无环依赖及写入预期");
                 throw invalid("请检查脱敏文本、字段上限、指标版本、结构类型与非负整数容差");
             }
             return new Scenario(key.asString(),input,rules,severity.asString(),"none","NEVER");

@@ -113,6 +113,32 @@ class ApiTest extends MysqlTest {
         }
 
         @Test
+        void trajectoryImport() throws Exception {
+            String path = root + "/preview?rulesVersion=trajectory-v1";
+            String valid = row.replace("{\"m\":1,\"exact\":true}", """
+                    {"goals":{"first":{"tools":["find","read"],"args":{"x":1},"after":[]},
+                    "second":{"tools":["store"],"args":{"x":1},"after":["first"]}},
+                    "write":"second","values":{"x":1}}
+                    """.replace("\n",""));
+            var accepted = expect(200,upload(path,valid.getBytes()));
+            assertEquals(1,accepted.get("cases").size());
+            String url = publish(accepted.get("datasetHash").asString())+"&rulesVersion=trajectory-v1";
+            for (String bad : List.of(valid.replace("[]","[\"second\"]"),valid.replace("[]","[\"unknown\"]"),
+                    valid.replace("store","read"),valid.replace("find","script"),valid.replace("\"x\"","\"success\""))) {
+                var issues = expect(200,upload(path,(valid+bad.replace("c1","c2")).getBytes()));
+                assertEquals(2,issues.at("/errors/0/line").asInt());
+                expect(422,upload(url,bad.getBytes()));
+            }
+            assertTrue(get(root).get("items").isEmpty());
+            expect(201,upload(url,valid.getBytes()));
+            expect(200,upload(url,valid.getBytes()));
+            String changed = valid.replace("find","cached");
+            var hash = expect(200,upload(path,changed.getBytes())).get("datasetHash").asString();
+            expect(409,upload(publish(hash)+"&rulesVersion=trajectory-v1",changed.getBytes()));
+            assertEquals(1,get(root).get("items").size());
+        }
+
+        @Test
         void metricProtocol() throws Exception {
             String path = root + "/preview?rulesVersion=";
             String valid = row.replace("{\"m\":1,\"exact\":true}",
@@ -419,6 +445,66 @@ class ApiTest extends MysqlTest {
         assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",fail));
         metric.put("evidenceRef",ref);
         assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM attempt_result WHERE attempt_id=?",Integer.class,id));
+        assertTrue(attempts.report(id,"one",fail));
+        assertFalse(attempts.report(id,"one",fail));
+    }
+
+    @Test
+    void signedTrajectoryRejectsFabricatedWrite() throws Exception {
+        project = "/projects/"+create("/projects",json.encode(Map.of("name","trajectory","code","trajectory","adapterKey","http-v1")));
+        var config = get("/projects/targets").get("observed-stable");
+        String v = json.encode(Map.of("label","first","targetRef","observed-stable","configSnapshot",config));
+        baseline = create(project+"/versions",v);
+        candidate = create(project+"/versions",v.replace("first","second"));
+        var args = Map.of("cm",1);
+        var goal = Map.of("tools",List.of("store"),"args",args,"after",List.of());
+        var plan = Map.of("goals",Map.of("save",goal),"write","save","values",args);
+        String data = dataset(CASE.replace("\"steps\":[\"a\",\"b\"]","\"cm\":1")
+                .replace("{\"count\":2}",json.encode(plan)).replace("empty","none"))
+                .replace("r1","trajectory-v1");
+        expect(400,request(project+"/suites",data.replace("[]","[\"save\"]"),null));
+        expect(400,request(project+"/suites",data.replace("store","script"),null));
+        suite = create(project+"/suites",data);
+        long task = expect(202,request(project+"/tasks",body(1),"signed")).get("taskId").asLong();
+        long unit = sql.queryForList("SELECT id FROM execution WHERE task_id=?",Long.class,task).getFirst();
+        var s = attempts.claim(unit,claim(unit,1,"one"));
+        long id = Long.parseLong(s.get("attemptId").toString());
+        var e = evidence(s);
+        e.put("expectedHash",json.hash(plan));
+        e.put("source","HTTP");
+        e.put("fixtureHash",json.hash(mapper.convertValue(config,Map.class)));
+        var receipt = s.get("isolationId");
+        var output = new HashMap<String,Object>();
+        output.put("steps",List.of(Map.of("tool","store","status","OK","args",args)));
+        output.put("writes",List.of());
+        var facts = new HashMap<String,Object>(Map.of("receipt",receipt,"deployment","stable","status",200,"output",output));
+        e.put("facts",facts);
+        var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(witnessKey.getBytes(),"HmacSHA256"));
+        var signed = json.encode(List.of("trajectory-v1","stable",receipt,s.get("attemptId"),e.get("inputHash"),output));
+        facts.put("proof",HexFormat.of().formatHex(mac.doFinal(signed.getBytes())));
+        var checks = new ArrayList<Map<String,Object>>();
+        for (String rule : List.of("selection","arguments","dependencies","redundancy","recovery")) {
+            var actual = new HashMap<String,Object>();
+            actual.put("steps",List.of());
+            if (rule.equals("selection")) actual.put("missing",List.of());
+            checks.add(Map.of("rule",rule,"actual",actual,"expected",Map.of("violations",0),
+                    "passed",true,"evidenceRef",receipt+"#/output/steps"));
+        }
+        var effect = new HashMap<String,Object>(Map.of("rule","effects","expected",Map.of("write","save","values",args),
+                "actual",Map.of("steps",List.of(),"count",1),"passed",true,"evidenceRef",receipt+"#/output/writes"));
+        checks.add(effect);
+        var pass = new AttemptApi.Result(unit,"PASS",checks,e,1L,null,null);
+        assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",pass));
+        output.put("writes",List.of(Map.of("step",1,"values",args)));
+        assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",pass));
+        output.put("writes",List.of());
+        checks.removeLast();
+        assertThrows(io.evalgate.common.Problem.class, () -> attempts.report(id,"one",pass));
+        effect.put("passed",false);
+        effect.put("actual",Map.of("steps",List.of(1),"count",0));
+        checks.add(effect);
+        var fail = new AttemptApi.Result(unit,"BUSINESS_FAIL",checks,e,1L,null,null);
         assertTrue(attempts.report(id,"one",fail));
         assertFalse(attempts.report(id,"one",fail));
     }

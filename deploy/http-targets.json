@@ -64,5 +64,17 @@
     "credentialRef": "EG_TARGET_DEMO",
     "deployment": "wrong",
     "timeoutMs": 2000
+  },
+  "booking-control": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "control",
+    "timeoutMs": 5000
+  },
+  "booking-trial": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "trial",
+    "timeoutMs": 5000
   }
 }

@@ -98,10 +98,13 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
   return <>
     <div className="row">
       <h3>批量发布</h3>
-      {rulesVersion === 'metrics-v2' ? <a href="/metrics.jsonl" download>下载指标模板</a> :
+      {rulesVersion === 'trajectory-v1' ? <a href="/trajectory.jsonl" download>下载轨迹模板</a> :
+        rulesVersion === 'metrics-v2' ? <a href="/metrics.jsonl" download>下载指标模板</a> :
         <a href="/dataset.jsonl" download>下载 JSONL 模板</a>}
     </div>
-    <p>仅上传脱敏数据。UTF-8，每行一个用例，最多 500 条、1 MiB。{rulesVersion === 'metrics-v2'
+    <p>仅上传脱敏数据。UTF-8，每行一个用例，最多 500 条、1 MiB。{rulesVersion === 'trajectory-v1'
+      ? '需独立观测工具与业务写入。配置目标、可替代工具、参数、前置目标和单笔写入预期。'
+      : rulesVersion === 'metrics-v2'
       ? '需要签名观测服务。每行 1–8 个指标，支持精确匹配、结构校验、整数绝对容差。文本最多 128 字符。'
       : '输入与预期各含 1–32 个字段，值限 32 位整数或布尔值。'}标识请使用字母或数字开头，可含 . _ -，最长 64 位。</p>
     <form onSubmit={e => {
@@ -114,6 +117,7 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
           setRules(e.target.value)
         }}>
           <option value="equals-v1">equals-v1 · 标量相等</option>
+          <option value="trajectory-v1">trajectory-v1 · Agent 轨迹</option>
           <option value="metrics-v2">metrics-v2 · 签名指标</option>
         </select></label>
         <label>数据集标识<input name="suiteKey" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}" placeholder="如 unit-check"/></label>

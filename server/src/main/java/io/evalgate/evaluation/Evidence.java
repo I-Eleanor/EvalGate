@@ -2,6 +2,7 @@ package io.evalgate.evaluation;
 
 import io.evalgate.catalog.Targets;
 import io.evalgate.catalog.Metrics;
+import io.evalgate.catalog.Trajectory;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -53,15 +54,18 @@ final class Evidence {
             require(config.get("deployment").equals(facts.get("deployment")) && Integer.valueOf(200).equals(facts.get("status")));
             require(snapshot.get("isolationId").equals(facts.get("receipt")));
             rules = json.mapper().convertValue(snapshot.get("expected"),new tools.jackson.core.type.TypeReference<>() {});
-            if (Metrics.VERSION.equals(snapshot.get("rulesVersion"))) {
+            boolean trajectory = Trajectory.VERSION.equals(snapshot.get("rulesVersion"));
+            if (trajectory || Metrics.VERSION.equals(snapshot.get("rulesVersion"))) {
                 require(facts.keySet().equals(Set.of("deployment","receipt","status","output","proof")));
-                Metrics.data(facts.get("output"));
+                require(facts.get("output") instanceof Map<?,?>);
                 var output = (Map<?,?>)facts.get("output");
-                require(json.encode(output).getBytes(StandardCharsets.UTF_8).length <= 4096);
+                require(json.encode(output).getBytes(StandardCharsets.UTF_8).length <= (trajectory ? 12288 : 4096));
                 require(observerKey.matches("[A-Za-z0-9_-]{32,128}"));
-                var signed = List.of(Metrics.VERSION, facts.get("deployment"),facts.get("receipt"),
+                var signed = List.of(snapshot.get("rulesVersion"), facts.get("deployment"),facts.get("receipt"),
                         snapshot.get("attemptId"),evidence.get("inputHash"),output);
                 require(signature(observerKey, json.encode(signed), facts.get("proof")));
+                if (trajectory) return new Trajectory(rules).verify(output,facts.get("receipt"),result.assertions());
+                Metrics.data(output);
                 var verified = new TreeMap<String,Boolean>();
                 var remaining = new HashMap<>(rules);
                 for (var a : result.assertions()) {

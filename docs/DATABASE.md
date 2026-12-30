@@ -84,3 +84,7 @@
 ## 17｜通用评测器与指标契约
 
 沿用 V3。suite_version.rules_version 冻结 metrics-v2，case_item.expected_json 保存指标规范。attempt_result.assertions_json 持久化指标和引用，evidence_json 保存已签名观测，verified_rules 只写 Java 重算的布尔映射。异常的规则列为 SQL NULL。历史行不回填。命令行核验中文先 SET NAMES utf8mb4。
+
+## 18｜Agent 轨迹评测
+
+沿用 Flyway V3，不更新旧行。suite_version.rules_version 固定 trajectory-v1，case_item.expected_json 冻结目标依赖与写入预期。attempt_result 的 evidence_json 保存签名事件及写入，assertions_json 保存逐项定位，verified_rules 保存六个布尔值。缺证时前两者为空，后者 SQL NULL。报告按 execution.final_attempt_id 左连接，保留未收到结果的计划执行。演示 SQLite 的 runs、calls、reservations 只属于外部工具服务，与平台 MySQL 分离。

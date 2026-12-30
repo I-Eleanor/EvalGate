@@ -1,0 +1,33 @@
+IMPORT race {200=5, 201=1, 409=6} versions=1 cases=100
+IMPORT rejected lines 2..18; malformed UTF-8 line 2; no raw invalid content echoed
+IMPORT size 1048576 accepted 1048577 rejected; 500 accepted 501 rejected; replay=200 conflict=409
+IMPORT fault at 251 after 250 inserts: versions=0 cases=0 retry=251
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 29.28 s -- in io.evalgate.evaluation.ApiTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in io.evalgate.evaluation.QualityGateTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.110 s -- in io.evalgate.HealthTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+ Test Files  3 passed (3)
+      Tests  17 passed (17)
+
+engine pytest: 125 passed
+deploy pytest: 33 passed
+TypeScript + Vite production build: passed
+
+broker resume to observed terminal ms 28 22891
+{"traceId": "d79ad615a4524d6194bc8a014f394fe6", "reasons": ["NEW_CRITICAL_FAILURE"], "pending": 0, "completed": 2, "baselineId": "30", "repetitions": 1, "gateScope": "FIXTURE_LABEL", "running": 0, "createdAt": "2026-12-30T02:33:44.298000Z", "total": 2, "suiteVersionId": "17", "gatePolicy": "gate-v2", "verdict": "BLOCK", "executionErrors": 0, "missing": 0, "passed": 1, "candidateId": "31", "deadlineAt": "2026-12-30T03:03:44.298000Z", "businessFailed": 1, "projectId": "8", "taskId": "28", "status": "FINISHED"}
+683 PASS ['683']
+684 BUSINESS_FAIL ['684']
+broker resume to observed terminal ms 29 22938
+{"traceId": "acbc91b23b9f4a07869e9c78fc238405", "reasons": ["TIMEOUT"], "pending": 0, "completed": 2, "baselineId": "30", "repetitions": 1, "gateScope": "FIXTURE_LABEL", "running": 0, "createdAt": "2026-12-30T02:33:44.328000Z", "total": 2, "suiteVersionId": "17", "gatePolicy": "gate-v2", "verdict": "REVIEW", "executionErrors": 1, "missing": 0, "passed": 1, "candidateId": "32", "deadlineAt": "2026-12-30T03:03:44.328000Z", "businessFailed": 0, "projectId": "8", "taskId": "29", "status": "FINISHED"}
+685 PASS ['685']
+686 EXECUTION_ERROR ['686', '687']
+interrupt saved 902
+worker resume to observed terminal ms 30 8734
+saved 30 ['REPORTED', 'REPORTED']
+interrupt committed 905
+worker resume to observed terminal ms 31 8734
+committed 31 ['REPORTED', 'REPORTED']
+interrupt executing 908
+worker resume to observed terminal ms 32 68672
+executing 32 ['EXPIRED', 'REPORTED', 'REPORTED']

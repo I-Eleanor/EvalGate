@@ -1,4 +1,4 @@
-"""Isolated lab witness. Observe the unchanged converter, never forward its debug data or a verdict."""
+"""Observe converter values or sealed booking rows. Never sign an agent verdict."""
 from hashlib import sha256
 import hmac
 from http.client import HTTPConnection
@@ -6,6 +6,36 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import re
+import sqlite3
+from contextlib import closing
+
+
+def request(host, path, **data):
+    with closing(HTTPConnection(host, 8000, timeout=3)) as conn:
+        conn.request("POST", path, encode(data))
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError("lab service unavailable")
+        return json.loads(response.read(4096))
+
+
+def reservations(version, scope, inputs, attempt):
+    scenario = inputs["scenario"] if version == "trial" else "normal"
+    request("eg-booking", "/open", scope=scope, scenario=scenario)
+    claim = request("eg-agent", "/run", scope=scope, scenario=scenario, item=inputs["item"])
+    request("eg-booking", "/close", scope=scope)
+    print(json.dumps(dict(attempt=attempt, receipt=scope, scenario=scenario, claimed=claim.get("success") is True)))
+    # Simulate reader outage. Never substitute the agent response for a missing observation.
+    if scenario == "missing":
+        return None
+    with closing(sqlite3.connect("file:/ledger/reservations.db?mode=ro", uri=True)) as db:
+        if db.execute("SELECT sealed FROM runs WHERE scope=?", (scope,)).fetchone() != (1,):
+            return None
+        steps = [dict(tool=t, args=dict(item=i), status=s) for t, i, s in db.execute(
+            "SELECT tool,item,status FROM calls WHERE scope=? ORDER BY n", (scope,))]
+        writes = [dict(step=n, values=dict(item=i)) for n, i in db.execute(
+            "SELECT step,item FROM reservations WHERE scope=? ORDER BY rowid", (scope,))]
+        return dict(steps=steps, writes=writes)
 
 
 def encode(value):
@@ -27,27 +57,38 @@ class Witness(BaseHTTPRequestHandler):
             return self.send_error(413)
         data = json.loads(self.rfile.read(size))
         version, inputs = data["deployment"], data["input"]
-        if data.get("protocol") != "metrics-v2" or version not in ("stable", "wrong"):
-            return self.send_error(400)
+        protocol = data.get("protocol")
         scope, attempt = self.headers["Idempotency-Key"], self.headers["X-Attempt-Id"]
-        conn = HTTPConnection("eg-primary", 8000, timeout=1)
-        try:
-            conn.request("POST", "/evaluate", encode(dict(deployment=version, input=inputs)),
-                         {k: self.headers[k] for k in ("Authorization", "Idempotency-Key", "X-Attempt-Id", "X-Trace-Id")})
-            response = conn.getresponse()
-            if response.status != 200:
+        if protocol == "trajectory-v1" and version in ("control", "trial"):
+            if (not isinstance(inputs, dict) or inputs.keys() != {"scenario", "item"}
+                    or type(inputs["item"]) is not int or not 0 < inputs["item"] <= 999999
+                    or inputs["scenario"] not in ("alternate","wrongTool","wrongArgs","early","redundant",
+                                                  "duplicate","failed","recovered","missing","fabricated")):
+                return self.send_error(400)
+            output = reservations(version, scope, inputs, attempt)
+            if output is None:
+                return self.send_error(503)
+        elif protocol == "metrics-v2" and version in ("stable", "wrong"):
+            conn = HTTPConnection("eg-primary", 8000, timeout=1)
+            try:
+                conn.request("POST", "/evaluate", encode(dict(deployment=version, input=inputs)),
+                             {k: self.headers[k] for k in ("Authorization", "Idempotency-Key", "X-Attempt-Id", "X-Trace-Id")})
+                response = conn.getresponse()
+                if response.status != 200:
+                    return self.send_error(502)
+                result = json.loads(response.read(16385))
+            finally:
+                conn.close()
+            if result["receipt"] != scope or result["deployment"] != version or type(result["output"].get("m")) is not int:
                 return self.send_error(502)
-            result = json.loads(response.read(16385))
-        finally:
-            conn.close()
-        if result["receipt"] != scope or result["deployment"] != version or type(result["output"].get("m")) is not int:
-            return self.send_error(502)
-        m = result["output"]["m"]
-        output = dict(m=m, description=f"{m} 米", reading=dict(m=m, unit="米"))
+            m = result["output"]["m"]
+            output = dict(m=m, description=f"{m} 米", reading=dict(m=m, unit="米"))
+        else:
+            return self.send_error(400)
         digest = sha256(encode(inputs)).hexdigest()
-        signed = ["metrics-v2", version, scope, attempt, digest, output]
+        signed = [protocol, version, scope, attempt, digest, output]
         proof = hmac.digest(key.encode(), encode(signed), "sha256").hex()
-        body = encode(dict(protocol="metrics-v2", receipt=scope, deployment=version, output=output, proof=proof))
+        body = encode(dict(protocol=protocol, receipt=scope, deployment=version, output=output, proof=proof))
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

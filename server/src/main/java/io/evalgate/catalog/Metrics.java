@@ -12,18 +12,18 @@ public final class Metrics {
         if (!ok) throw Problem.invalid();
     }
 
-    private static void name(Object key) {
+    static void name(Object key) {
         check(key instanceof String s && s.matches("[A-Za-z][A-Za-z0-9_]{0,31}") && !Json.sensitive(s)
                 && !s.matches("(?i)script|url|headers|method|path|eval|command|credential|code|passed|verdict|outcome|success"));
     }
 
-    private static void scalar(Object value) {
+    static void scalar(Object value) {
         check(Targets.scalar(value) || value instanceof String s
                 && s.matches("[A-Za-z0-9 _.,!?，。！？一-龥-]{1,128}") && !s.isBlank()
                 && !Json.sensitive(s) && !s.matches("(?i).*(bearer|sk-|[0-9]{7}).*"));
     }
 
-    private static Map<?,?> object(Object value) {
+    static Map<?,?> object(Object value) {
         if (!(value instanceof Map<?,?> map) || map.isEmpty() || map.size() > 8) throw Problem.invalid();
         map.keySet().forEach(Metrics::name);
         return map;
