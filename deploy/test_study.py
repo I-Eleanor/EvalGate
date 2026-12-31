@@ -236,3 +236,25 @@ def test_flash_pro_cost_and_role_caps(design):
         study.preflight(plan, models, 2382335, models.values())
     with pytest.raises(ValueError, match="limits"):
         study.preflight(dict(plan, order=plan["order"][:-1]), models, 2400000, models.values())
+
+
+def test_blind_form_escapes_untrusted_answer():
+    from study_blind import render
+    rows = [dict(id=i, question="对照", reference="依据", answer="</script><img src=x>") for i in range(1,25)]
+    html = render(rows)
+    assert "<img" not in html and html.count("</script>") == 1
+    assert study.digest(rows) in html and "default-src 'none'" in html
+    with pytest.raises(ValueError):
+        render([dict(r, model="leak") for r in rows])
+
+
+def test_followup_strict_and_separate():
+    from study_judge import audit_fields
+    item = dict(rubric="support-v1", score=2, reason="complete", quote="依据")
+    def parse(items):
+        return audit_fields(json.dumps(dict(reviews=items)), "依据", True)
+    assert parse([item, item])["ratings"] == [2, 2]
+    for drift in (dict(reason="完整有据"),dict(quote="回答"),dict(score=True),dict(extra=True)):
+        assert parse([item, item|drift])["ratings"] == ["invalid"]*2
+    assert audit_fields(json.dumps([item,item]),"依据",True)["ratings"] == ["invalid"]*2
+    assert audit_fields(json.dumps([item,item]),"依据")["ratings"] == [2,2]
