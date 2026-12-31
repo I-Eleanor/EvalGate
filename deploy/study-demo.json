@@ -1,0 +1,152 @@
+{
+  "Sdemo-1": {
+    "study-a": {
+      "tag": "blue",
+      "value": 4,
+      "format": "typed",
+      "measurement": {
+        "sample": "Sdemo",
+        "iteration": 1,
+        "source": "simulation",
+        "ms": 50,
+        "input": 20,
+        "output": 10,
+        "microCny": 120
+      }
+    },
+    "study-b": {
+      "tag": "blue",
+      "value": 3,
+      "format": "typed",
+      "measurement": {
+        "sample": "Sdemo",
+        "iteration": 1,
+        "source": "simulation",
+        "ms": 51,
+        "input": 21,
+        "output": 10,
+        "microCny": 122
+      }
+    }
+  },
+  "Rdemo-1": {
+    "study-a": {
+      "tag": "A",
+      "value": 8,
+      "format": "typed",
+      "measurement": {
+        "sample": "Rdemo",
+        "iteration": 1,
+        "source": "simulation",
+        "ms": 52,
+        "input": 22,
+        "output": 10,
+        "microCny": 124
+      }
+    },
+    "study-b": {
+      "tag": "B",
+      "value": 8,
+      "format": "typed",
+      "measurement": {
+        "sample": "Rdemo",
+        "iteration": 1,
+        "source": "simulation",
+        "ms": 53,
+        "input": 23,
+        "output": 10,
+        "microCny": 126
+      }
+    }
+  },
+  "Tdemo-1": {
+    "study-a": {
+      "tag": "list",
+      "value": 11,
+      "format": "typed",
+      "measurement": {
+        "sample": "Tdemo",
+        "iteration": 1,
+        "source": "simulation",
+        "ms": 54,
+        "input": 24,
+        "output": 10,
+        "microCny": 128
+      }
+    },
+    "study-b": {
+      "tag": "list",
+      "value": 11,
+      "format": "typed",
+      "measurement": {
+        "sample": "Tdemo",
+        "iteration": 1,
+        "source": "simulation",
+        "ms": 55,
+        "input": 25,
+        "output": 10,
+        "microCny": 130
+      }
+    }
+  },
+  "Tdemo-2": {
+    "study-a": {
+      "tag": "list",
+      "value": 11,
+      "format": "typed",
+      "measurement": {
+        "sample": "Tdemo",
+        "iteration": 2,
+        "source": "simulation",
+        "ms": 56,
+        "input": 26,
+        "output": 10,
+        "microCny": 132
+      }
+    },
+    "study-b": {
+      "tag": "list",
+      "value": 11,
+      "format": "typed",
+      "measurement": {
+        "sample": "Tdemo",
+        "iteration": 2,
+        "source": "simulation",
+        "ms": 57,
+        "input": 27,
+        "output": 10,
+        "microCny": 134
+      }
+    }
+  },
+  "Tdemo-3": {
+    "study-a": {
+      "tag": "list",
+      "value": 11,
+      "format": "typed",
+      "measurement": {
+        "sample": "Tdemo",
+        "iteration": 3,
+        "source": "simulation",
+        "ms": 58,
+        "input": 28,
+        "output": 10,
+        "microCny": 136
+      }
+    },
+    "study-b": {
+      "tag": "list",
+      "value": 11,
+      "format": "typed",
+      "measurement": {
+        "sample": "Tdemo",
+        "iteration": 3,
+        "source": "simulation",
+        "ms": 59,
+        "input": 29,
+        "output": 10,
+        "microCny": 138
+      }
+    }
+  }
+}

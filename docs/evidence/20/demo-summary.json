@@ -1,0 +1,1 @@
+{"task": 36, "source": "simulation", "totals": [["基线", "模拟", "3", "5", "0", "58", "120", "50", "0.000640"], ["候选", "模拟", "3", "5", "0", "59", "125", "50", "0.000650"]], "verified": 10, "verdict": "BLOCK", "datasetHash": "5d59e6e17138e58c1e9f6761076b42c37a52681f5fed85fb27c54b551bf2195e", "pairsHash": "291079eb2724b0c37c0f6b96892cc20b2fe37cd6de9135a69cbd8c0db7254d59"}
