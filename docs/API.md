@@ -179,3 +179,7 @@ JSONL 预览及发布支持 rulesVersion=trajectory-v1。数据规范、HTTP 签
 ## 19｜RAG 与语义评分
 
 预览和发布传 rulesVersion=rag-v1。report 配对增加 ragPlan、baselineRank、candidateRank，后两项为最终尝试断言数组，异常可为空。尝试增加 archive 冻结输入。任务门禁理由增加 ARCHIVE_REPLAY。旧协议不返回回放数据。 [协议](../contracts/rag-v1.md) · [操作与验收](RAG-19.md)
+
+## 20｜模型实验准备
+
+两侧同环境模型存档新增 gateScope STUDY_REPLAY。报告读取最终观测的 baselineStudy 与 candidateStudy。用量和时延限定为来源观测值，缺证不补零。部署 study-a/b 对应封存基线/候选，工作台重复次数传 1，实验重复号见 measurement.iteration。HTTP、队列和尝试接口保持不变。 [协议](../contracts/study-v1.md) · [实测与未验证项](STUDY-20.md)

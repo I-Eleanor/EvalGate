@@ -23,11 +23,14 @@ public class Targets {
     private record Environment(String host, String credentialRef, int timeoutMs) {}
     private final Map<String,Environment> environments = new HashMap<>();
 
+    private final Set<String> studies = new HashSet<>();
+
     String comparisonScope(String base, String candidate) {
         if ("fixture".equals(base) && "fixture".equals(candidate)) return "FIXTURE_LABEL";
         var environment = environments.get(base);
-        return environment != null && environment.equals(environments.get(candidate))
-                ? "HTTP_DEPLOYMENT" : "ENVIRONMENT_MISMATCH";
+        if (environment == null || !environment.equals(environments.get(candidate))
+                || studies.contains(base) != studies.contains(candidate)) return "ENVIRONMENT_MISMATCH";
+        return studies.contains(base) ? "STUDY_REPLAY" : "HTTP_DEPLOYMENT";
     }
 
     Targets(Json json, @Value("${evalgate.targets:}") String file,
@@ -43,6 +46,7 @@ public class Targets {
                     || !t.credentialRef.matches("EG_TARGET_[A-Z0-9_]{1,40}")
                     || !t.deployment.matches(Catalog.KEY) || t.timeoutMs < 100 || t.timeoutMs > 10000)
                 throw new IllegalArgumentException("Invalid HTTP target");
+            if (Set.of("study-a","study-b").contains(t.deployment)) studies.add(ref);
             environments.put(ref, new Environment(t.host,t.credentialRef,t.timeoutMs));
             options.put(ref, Map.of("contract",HTTP,"deployment",t.deployment,"mappingHash",
                     json.hash(List.of(t.host,t.credentialRef,t.deployment,t.timeoutMs)),

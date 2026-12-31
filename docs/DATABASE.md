@@ -92,3 +92,7 @@
 ## 19｜RAG 与语义评分
 
 沿用 V3。suite_version 保存规则版本和数据摘要，case_item.input_json 冻结双侧排名、来源与可选语义输入，expected_json 保存 K 和标注。attempt_result 保存签名事实、精确排名和布尔核验结果，报告按 final_attempt_id 读取，不更新历史行。 [协议](../contracts/rag-v1.md) · [操作与验收](RAG-19.md)
+
+## 20｜模型实验准备
+
+沿用 eval_task.gate_scope、case_item.input_json 和 attempt_result.evidence_json，不迁移或重写旧记录。存档调用量保存在 facts.output.measurement。保留平台回放耗时，不将存档估算额写成平台扣款。 [协议](../contracts/study-v1.md) · [实测与未验证项](STUDY-20.md)

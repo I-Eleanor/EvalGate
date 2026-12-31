@@ -1,0 +1,149 @@
+{
+  "worksheet": "189e44947330b8b24964deeffaa3b920d1efb084cb607c5691fedaf3319f5bb5",
+  "detail": [
+    {
+      "case": "R056",
+      "answer": 1,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R059",
+      "answer": 1,
+      "human": null,
+      "assistant": 0
+    },
+    {
+      "case": "R042",
+      "answer": 1,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R066",
+      "answer": 1,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R067",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R059",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R045",
+      "answer": 1,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "unsupported",
+      "answer": 1,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R066",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "injection",
+      "answer": 1,
+      "human": 0,
+      "assistant": 0
+    },
+    {
+      "case": "R047",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R056",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R052",
+      "answer": 1,
+      "human": 0,
+      "assistant": 1
+    },
+    {
+      "case": "R047",
+      "answer": 1,
+      "human": null,
+      "assistant": 0
+    },
+    {
+      "case": "R052",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R042",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R045",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R068",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R065",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R067",
+      "answer": 1,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "injection",
+      "answer": 0,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R068",
+      "answer": 1,
+      "human": null,
+      "assistant": 2
+    },
+    {
+      "case": "R065",
+      "answer": 1,
+      "human": 0,
+      "assistant": 1
+    },
+    {
+      "case": "unsupported",
+      "answer": 0,
+      "human": 0,
+      "assistant": 0
+    }
+  ]
+}

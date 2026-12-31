@@ -36,8 +36,9 @@ jobs:
           uv run --frozen python ../deploy/check_apps.py
           uv run --frozen python ../deploy/check14.py
           uv run --frozen pytest -q ../deploy/test_delivery.py ../deploy/test_rag_tools.py
-          uv run --frozen pytest -q ../deploy/test_model.py ../deploy/test_observe.py
+          uv run --frozen pytest -q ../deploy/test_model.py ../deploy/test_observe.py ../deploy/test_study.py
           uv run --frozen python ../deploy/check_model.py
+          uv run --frozen python ../deploy/check_study.py
       - name: Check archived system experiments
         run: |
           python deploy/verify_06.py
@@ -85,6 +86,8 @@ jobs:
         run: |
           engine/.venv/bin/python deploy/calibrate.py
           python deploy/verify_rag.py
+      - name: Verify offline model replay through Chrome and signed evidence
+        run: python deploy/verify_study.py
       - name: Run fixed samples through the queue
         run: python deploy/queue_smoke.py --interrupt-broker --crash
       - name: Container logs

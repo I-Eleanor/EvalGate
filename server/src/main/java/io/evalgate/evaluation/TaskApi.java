@@ -49,6 +49,12 @@ record TaskApi(TaskService tasks, Queries queries, Catalog catalog, Json json) {
         var pairs = queries.pairs(id, w);
         pairs.forEach(row -> {
             json.decode(row, "gate");
+            if ("STUDY_REPLAY".equals(task.get("gateScope"))) {
+                json.decode(row,"baselineStudy","candidateStudy");
+            } else {
+                row.remove("baselineStudy");
+                row.remove("candidateStudy");
+            }
             Object protocol = row.remove("reportProtocol");
             if (io.evalgate.catalog.Rag.VERSION.equals(protocol)) {
                 json.decode(row,"ragPlan","baselineRank","candidateRank");

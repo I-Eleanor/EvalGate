@@ -258,3 +258,31 @@ def test_followup_strict_and_separate():
         assert parse([item, item|drift])["ratings"] == ["invalid"]*2
     assert audit_fields(json.dumps([item,item]),"依据",True)["ratings"] == ["invalid"]*2
     assert audit_fields(json.dumps([item,item]),"依据")["ratings"] == [2,2]
+
+
+def test_public_projection_denominators_and_tampering():
+    from check_study import EVIDENCE, read, recompute, supplement, charges, reconcile
+    def load(name):
+        return [json.loads(line) for line in (EVIDENCE/name).read_text(encoding="utf8").splitlines()]
+    rows = load("receipts.jsonl")
+    extra = load("second.jsonl")
+    seal = read(EVIDENCE/"manifest.json")
+    followup = read(EVIDENCE/"judge-plan.json")
+    labels = read(EVIDENCE/"ratings.json")
+    result = recompute(seal, rows, labels)
+    revised = supplement(followup, rows, extra, labels)
+    assert result["originalJudge"]["samples"]["invalid"] == 40
+    assert revised["samples"]["answers"] == 20 and revised["controls"]["answers"] == 4
+    assert revised["samples"]["missingHuman"] == 18 and revised["controls"]["missingHuman"] == 2
+    assert revised["samples"]["humanForward"] == 0 and revised["samples"]["assistantForward"] == 16
+    assert charges(rows+extra)["requests"] == 338
+    with pytest.raises(ValueError):
+        recompute(seal, rows[:-1], labels)
+    with pytest.raises(ValueError):
+        recompute(seal, [rows[0] | dict(request="changed"), *rows[1:]], labels)
+    with pytest.raises(ValueError):
+        supplement(followup, rows, extra[::-1], labels)
+    with pytest.raises(ValueError):
+        supplement(followup, rows, extra, dict(labels, worksheet="wrong"))
+    with pytest.raises(ValueError):
+        reconcile(read(EVIDENCE/"platform.json") | dict(verdict="PASS"), rows, result)

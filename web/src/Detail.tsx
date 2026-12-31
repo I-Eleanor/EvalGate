@@ -5,6 +5,7 @@ import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { catalog, list, summary, terminal, type Pair, type Schema, type Task } from './api'
 import { lazyTable, date, describe, Failure, Status } from './shared'
 import { Gate, RuleChanges, changes } from './Gate'
+import { StudySummary } from './Study'
 import { RagSummary, Ranking } from './Rag'
 import { TrajectorySummary, Trace } from './Trajectory'
 
@@ -116,6 +117,7 @@ function Report({ task, base, candidate }: { task: Task, base: string, candidate
         </div>
       })}
     </div>
+    {task.gateScope === 'STUDY_REPLAY' && <StudySummary pairs={pairs}/>}
     {pairs[0]?.ragPlan && <RagSummary pairs={pairs}/>}
     {pairs[0]?.trajectory && <TrajectorySummary pairs={pairs}/>}
     <Table key={filter} className="panel" rowKey="baselineExecutionId" dataSource={rows}

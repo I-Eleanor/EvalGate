@@ -15,6 +15,15 @@ class QualityGateTest {
             Map.of("old",false,"fixed",true,"new",false));
 
     @Test
+    void replayCannotPassOrMaskRegression() {
+        var ok = new Side(1,"PASS","7",null,Map.of("tag",true));
+        var fail = new Side(2,"BUSINESS_FAIL","8",null,Map.of("tag",false));
+        assertEquals(Set.of("ARCHIVE_REPLAY"),compare(ok,ok,true,"STUDY_REPLAY").reasons());
+        assertEquals(Set.of("NEW_CRITICAL_FAILURE","ARCHIVE_REPLAY"),
+                compare(ok,fail,true,"STUDY_REPLAY").reasons());
+    }
+
+    @Test
     void changedFailuresAreNotCancelledByFixes() {
         var result = compare(base,candidate,true,"HTTP_DEPLOYMENT");
         assertEquals("REGRESSED",result.change());

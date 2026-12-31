@@ -1,0 +1,35 @@
+{
+  "task": 3,
+  "source": "archive",
+  "totals": [
+    [
+      "基线",
+      "存档",
+      "100",
+      "140",
+      "0",
+      "671",
+      "16430",
+      "1872",
+      "0.047836"
+    ],
+    [
+      "候选",
+      "存档",
+      "100",
+      "140",
+      "0",
+      "1500",
+      "16290",
+      "2404",
+      "0.211518"
+    ]
+  ],
+  "verified": 280,
+  "verdict": "BLOCK",
+  "datasetHash": "bcd57a6af92546ea2727b801db6524f68a6d81109516f0c0891422ad574f20a9",
+  "pairsHash": "092819dc9ea7e0d942f6c603892366859132d84562a322150d51ca442957b294",
+  "restartMatched": true,
+  "previousReplay": 2,
+  "orderedObservationsMatched": true
+}

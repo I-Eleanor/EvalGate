@@ -17,7 +17,7 @@ const reasons: Record<Schema['GateReason'], string> = {
 
 export function Gate({ task, pairs, open }: { task: Task, pairs: Pair[], open: (p: Pair) => void }) {
   if (!task.verdict) return <p className="warning">历史任务 · 门禁未计算。下方只对照执行状态，未核验可比性。</p>
-  const scope = task.gateScope === 'FIXTURE_LABEL' ? '样本版本' : '同环境部署版本'
+  const scope = task.gateScope === 'STUDY_REPLAY' ? '模型存档回放' : task.gateScope === 'FIXTURE_LABEL' ? '样本版本' : '同环境部署版本'
   return <section className={'gate panel ' + task.verdict} aria-label="质量门禁">
     <div className="row">
       <h2><b>{task.verdict}</b> {titles[task.verdict]}</h2>

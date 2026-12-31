@@ -39,7 +39,7 @@ record QualityGate(JdbcTemplate db, Json json, TransactionTemplate tx) {
         var reasons = new LinkedHashSet<String>();
         base.check(reasons);
         next.check(reasons);
-        if (!"HTTP_DEPLOYMENT".equals(scope) && !"FIXTURE_LABEL".equals(scope))
+        if (!"STUDY_REPLAY".equals(scope) && !"HTTP_DEPLOYMENT".equals(scope) && !"FIXTURE_LABEL".equals(scope))
             reasons.add("ENVIRONMENT_MISMATCH");
         var regressed = new ArrayList<String>();
         var recovered = new ArrayList<String>();
@@ -59,6 +59,7 @@ record QualityGate(JdbcTemplate db, Json json, TransactionTemplate tx) {
             if (critical && !regressed.isEmpty()) reasons.add("NEW_CRITICAL_FAILURE");
             if (critical && !persistent.isEmpty()) reasons.add("PERSISTING_CRITICAL_FAILURE");
         }
+        if ("STUDY_REPLAY".equals(scope)) reasons.add("ARCHIVE_REPLAY");
         return new Detail(change,reasons,base.attempt,next.attempt,base.error,next.error,regressed,recovered,persistent);
     }
 

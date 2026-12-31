@@ -6,6 +6,8 @@
 
 **第三轮** · [v0.3 逐项标准](docs/ROUND3.md) · [源码审计](docs/AUDIT-15.md) · [当前交接](docs/HANDOFF.md)。[16 数据集导入与版本比较](docs/DATASETS-16.md)已接入工作台。[17 签名观测与三类指标](docs/METRICS-17.md)支持脱敏文本、结构校验和整数容差。[18 Agent 轨迹评测](docs/TRAJECTORY-18.md)支持等价工具路径、逐步定位与独立写入核验。[19 检索回放与语义评分](docs/RAG-19.md)支持存档导入、Hit@K、Recall@K、MRR@K 和离线模拟裁判。
 
+[20 封存的真实模型实验](docs/STUDY-20.md)已运行 Flash 与 Pro 主实验、消融及两轮裁判。100 题首对通过 63 与 60，差值区间跨零。人工判断覆盖 4/24，其余 20 条未获人工判断。用引擎虚拟环境执行 python deploy/check_study.py 离线复算。
+
 **[v0.2 端到端验收与三分钟演示](docs/DELIVERY-14.md) · [从空库复现、升级和清理](docs/REPRODUCE-14.md) · [运行证据](docs/evidence/14) · [交付边界](docs/HANDOFF.md)**
 
 ![四项已完成，关键换算退化和另一次超时并存，门禁建议阻断](docs/evidence/14/mixed.png)

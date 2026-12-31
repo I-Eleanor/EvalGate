@@ -52,11 +52,14 @@ interface Queries {
                c.case_key caseKey,c.severity,b.repeat_no repeatNo,b.state baselineState,d.state candidateState,
                c.fixture_ref fixtureRef,c.replay_policy replayPolicy,b.gate_detail gate,
                s.rules_version reportProtocol,br.verified_rules baselineMetrics,dr.verified_rules candidateMetrics,
+               IF(t.gate_scope='STUDY_REPLAY',JSON_EXTRACT(br.evidence_json,'$.facts.output.measurement'),NULL) baselineStudy,
+               IF(t.gate_scope='STUDY_REPLAY',JSON_EXTRACT(dr.evidence_json,'$.facts.output.measurement'),NULL) candidateStudy,
                IF(s.rules_version='rag-v1',c.expected_json,NULL) ragPlan,
                IF(s.rules_version='rag-v1',br.assertions_json,NULL) baselineRank,
                IF(s.rules_version='rag-v1',dr.assertions_json,NULL) candidateRank
         FROM execution b JOIN execution d ON d.task_id=b.task_id AND d.case_item_id=b.case_item_id
              AND d.repeat_no=b.repeat_no AND d.role='CANDIDATE'
+        JOIN eval_task t ON t.id=b.task_id
         JOIN case_item c ON c.id=b.case_item_id JOIN suite_version s ON s.id=c.suite_version_id
         LEFT JOIN attempt_result br ON br.attempt_id=b.final_attempt_id
         LEFT JOIN attempt_result dr ON dr.attempt_id=d.final_attempt_id

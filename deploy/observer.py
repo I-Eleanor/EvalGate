@@ -1,5 +1,6 @@
 """Observe converter values or sealed booking rows. Never sign an agent verdict."""
 from hashlib import sha256
+from pathlib import Path
 import hmac
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,6 +43,23 @@ def encode(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+def study_output(inputs, version, path=Path("/study.json")):
+    # Only the operator's read-only archive is addressable. No file names or URLs from a case.
+    archive = json.loads(path.read_bytes())
+    if set(inputs) != {"sample", "iteration", "archive"} or type(inputs["iteration"]) is not int:
+        raise ValueError("invalid study lookup")
+    fingerprint = sha256(encode(archive)).hexdigest().translate(str.maketrans("0123456789abcdef","abcdefghijklmnop"))
+    if fingerprint != inputs["archive"]:
+        raise ValueError("archive drift")
+    output = archive[inputs["sample"] + "-" + str(inputs["iteration"])][version]
+    measurement = output["measurement"]
+    if (measurement["sample"] != inputs["sample"] or measurement["iteration"] != inputs["iteration"]
+            or measurement["source"] not in ("simulation", "archive")
+            or any(type(measurement[k]) is not int or measurement[k] < 0 for k in ("input","output","ms","microCny"))):
+        raise ValueError("invalid observation")
+    return output
+
+
 class Witness(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -59,7 +77,12 @@ class Witness(BaseHTTPRequestHandler):
         version, inputs = data["deployment"], data["input"]
         protocol = data.get("protocol")
         scope, attempt = self.headers["Idempotency-Key"], self.headers["X-Attempt-Id"]
-        if protocol == "rag-v1" and version in ("left", "right"):
+        if protocol == "metrics-v2" and version in ("study-a", "study-b"):
+            try:
+                output = study_output(inputs, version)
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.send_error(503)
+        elif protocol == "rag-v1" and version in ("left", "right"):
             from mock_judge import judge
             output = dict(ranking=inputs[version])
             if "reference" in inputs:

@@ -273,7 +273,7 @@ components:
         running: { type: integer }
         traceId: { type: string }
         gatePolicy: { type: string }
-        gateScope: { type: [string, 'null'], enum: [FIXTURE_LABEL, HTTP_DEPLOYMENT, ENVIRONMENT_MISMATCH, null] }
+        gateScope: { type: [string, 'null'], enum: [FIXTURE_LABEL, HTTP_DEPLOYMENT, STUDY_REPLAY, ENVIRONMENT_MISMATCH, null] }
         verdict: { type: [string, 'null'], enum: [PASS, REVIEW, BLOCK, null] }
         reasons:
           type: [array, 'null']
@@ -308,6 +308,18 @@ components:
         severity: { $ref: '#/components/schemas/Severity' }
         repeatNo: { type: integer }
         trajectory: { type: boolean }
+        baselineStudy: &study
+          type: [object, 'null']
+          required: [sample, iteration, source, ms, input, output, microCny]
+          properties:
+            sample: { type: string }
+            iteration: { type: integer }
+            source: { type: string, enum: [simulation, archive] }
+            ms: { type: integer }
+            input: { type: integer }
+            output: { type: integer }
+            microCny: { type: integer }
+        candidateStudy: *study
         ragPlan:
           type: object
           required: [k, relevant]

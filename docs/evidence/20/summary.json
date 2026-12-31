@@ -1,0 +1,203 @@
+{
+  "primary": {
+    "improved": 9,
+    "regressed": 12,
+    "unchanged": 79,
+    "incomparable": 0,
+    "planned": 100,
+    "baselinePass": 63,
+    "candidatePass": 60,
+    "ci95": [
+      -0.16751879047013454,
+      0.11038892965637648
+    ],
+    "delta": -0.03
+  },
+  "allPairs": {
+    "improved": 11,
+    "regressed": 20,
+    "unchanged": 109,
+    "incomparable": 0,
+    "planned": 140,
+    "baselinePass": 92,
+    "candidatePass": 83
+  },
+  "strata": {
+    "S": {
+      "improved": 0,
+      "regressed": 4,
+      "unchanged": 31,
+      "incomparable": 0,
+      "planned": 35,
+      "baselinePass": 14,
+      "candidatePass": 10
+    },
+    "R": {
+      "improved": 1,
+      "regressed": 7,
+      "unchanged": 27,
+      "incomparable": 0,
+      "planned": 35,
+      "baselinePass": 34,
+      "candidatePass": 28
+    },
+    "T": {
+      "improved": 8,
+      "regressed": 1,
+      "unchanged": 21,
+      "incomparable": 0,
+      "planned": 30,
+      "baselinePass": 15,
+      "candidatePass": 22
+    }
+  },
+  "hint": {
+    "improved": 1,
+    "regressed": 0,
+    "unchanged": 9,
+    "incomparable": 0,
+    "planned": 10,
+    "baselinePass": 6,
+    "candidatePass": 7
+  },
+  "statusChanges": {
+    "a": 2,
+    "b": 1
+  },
+  "usage": {
+    "a": {
+      "calls": 140,
+      "p95": 671,
+      "input": 16430,
+      "output": 1872,
+      "cacheHit": 0,
+      "actualCny": null,
+      "peakMicroCny": 47836
+    },
+    "b": {
+      "calls": 140,
+      "p95": 1500,
+      "input": 16290,
+      "output": 2404,
+      "cacheHit": 0,
+      "actualCny": null,
+      "peakMicroCny": 211518
+    },
+    "hint": {
+      "calls": 10,
+      "p95": 594,
+      "input": 1307,
+      "output": 137,
+      "cacheHit": 0,
+      "actualCny": null,
+      "peakMicroCny": 3710
+    },
+    "judge": {
+      "calls": 24,
+      "p95": 984,
+      "input": 4044,
+      "output": 2429,
+      "cacheHit": 0,
+      "actualCny": null,
+      "peakMicroCny": 27520
+    }
+  },
+  "originalJudge": {
+    "samples": {
+      "answers": 20,
+      "judgments": 40,
+      "invalid": 40,
+      "abstained": 0,
+      "comparable": 0,
+      "changed": 0,
+      "firstHigher": 0,
+      "secondHigher": 0,
+      "humanLabels": 2,
+      "missingHuman": 18,
+      "unsupported": 0,
+      "humanForward": 0,
+      "humanReverse": 0,
+      "assistantForward": 0,
+      "assistantReverse": 0,
+      "humanValid": 0,
+      "diagnosticChanges": 1
+    },
+    "controls": {
+      "answers": 4,
+      "judgments": 8,
+      "invalid": 8,
+      "abstained": 0,
+      "comparable": 0,
+      "changed": 0,
+      "firstHigher": 0,
+      "secondHigher": 0,
+      "humanLabels": 2,
+      "missingHuman": 2,
+      "unsupported": 0,
+      "humanForward": 0,
+      "humanReverse": 0,
+      "assistantForward": 0,
+      "assistantReverse": 0,
+      "humanValid": 0,
+      "diagnosticChanges": 0
+    }
+  },
+  "secondJudge": {
+    "usage": {
+      "calls": 24,
+      "p95": 1063,
+      "peakMicroCny": 28504,
+      "actualCny": null,
+      "input": 8988,
+      "output": 1316,
+      "cacheHit": 3200
+    },
+    "samples": {
+      "answers": 20,
+      "judgments": 40,
+      "invalid": 0,
+      "abstained": 0,
+      "comparable": 20,
+      "changed": 0,
+      "firstHigher": 0,
+      "secondHigher": 0,
+      "humanLabels": 2,
+      "missingHuman": 18,
+      "unsupported": 0,
+      "humanForward": 0,
+      "humanReverse": 0,
+      "assistantForward": 16,
+      "assistantReverse": 16,
+      "humanValid": 2,
+      "diagnosticChanges": 0
+    },
+    "controls": {
+      "answers": 4,
+      "judgments": 8,
+      "invalid": 0,
+      "abstained": 0,
+      "comparable": 4,
+      "changed": 0,
+      "firstHigher": 0,
+      "secondHigher": 0,
+      "humanLabels": 2,
+      "missingHuman": 2,
+      "unsupported": 4,
+      "humanForward": 2,
+      "humanReverse": 2,
+      "assistantForward": 4,
+      "assistantReverse": 4,
+      "humanValid": 2,
+      "diagnosticChanges": 0
+    }
+  },
+  "cost": {
+    "requests": 338,
+    "input": 47059,
+    "output": 8158,
+    "hit": 3200,
+    "peakUncachedCny": 0.319088,
+    "offPeakCny": 0.156408,
+    "actualCny": null
+  }
+}

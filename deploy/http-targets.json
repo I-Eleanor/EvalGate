@@ -1,4 +1,16 @@
 {
+  "study-a": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "study-a",
+    "timeoutMs": 2000
+  },
+  "study-b": {
+    "host": "eg-observer",
+    "credentialRef": "EG_TARGET_DEMO",
+    "deployment": "study-b",
+    "timeoutMs": 2000
+  },
   "stable": {
     "host": "eg-primary",
     "credentialRef": "EG_TARGET_DEMO",

@@ -100,7 +100,7 @@ function ImportForm({ path, project, select }: { path: string, project: string, 
       <h3>批量发布</h3>
       {rulesVersion === 'rag-v1' ? <><a href="/rag.jsonl" download>下载检索模板</a> <a href="/archive.jsonl" download>下载历史回放</a></> :
         rulesVersion === 'trajectory-v1' ? <a href="/trajectory.jsonl" download>下载轨迹模板</a> :
-        rulesVersion === 'metrics-v2' ? <a href="/metrics.jsonl" download>下载指标模板</a> :
+        rulesVersion === 'metrics-v2' ? <><a href="/metrics.jsonl" download>下载指标模板</a> <a href="/study.jsonl" download>下载模拟模型回放</a></> :
         <a href="/dataset.jsonl" download>下载 JSONL 模板</a>}
     </div>
     <p>仅上传脱敏数据。UTF-8，每行一个用例，最多 500 条、1 MiB。{rulesVersion === 'rag-v1'

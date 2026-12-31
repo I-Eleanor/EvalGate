@@ -879,7 +879,7 @@ export interface components {
             traceId: string;
             gatePolicy: string;
             /** @enum {string|null} */
-            gateScope: "FIXTURE_LABEL" | "HTTP_DEPLOYMENT" | "ENVIRONMENT_MISMATCH" | null;
+            gateScope: "FIXTURE_LABEL" | "HTTP_DEPLOYMENT" | "STUDY_REPLAY" | "ENVIRONMENT_MISMATCH" | null;
             /** @enum {string|null} */
             verdict: "PASS" | "REVIEW" | "BLOCK" | null;
             reasons: components["schemas"]["GateReason"][] | null;
@@ -907,6 +907,26 @@ export interface components {
             severity: components["schemas"]["Severity"];
             repeatNo: number;
             trajectory?: boolean;
+            baselineStudy?: {
+                sample: string;
+                iteration: number;
+                /** @enum {string} */
+                source: "simulation" | "archive";
+                ms: number;
+                input: number;
+                output: number;
+                microCny: number;
+            } | null;
+            candidateStudy?: {
+                sample: string;
+                iteration: number;
+                /** @enum {string} */
+                source: "simulation" | "archive";
+                ms: number;
+                input: number;
+                output: number;
+                microCny: number;
+            } | null;
             ragPlan?: {
                 k: number;
                 relevant: string[];
